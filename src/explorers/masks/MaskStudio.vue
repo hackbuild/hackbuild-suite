@@ -6,7 +6,8 @@
 // export. The click and segment everything models load from the chip, or
 // on their own the first time a tool needs one.
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { HbButton, HbCanvasRail, HbCheckbox, HbFold, HbSlider, HbToolRail, type HbRailTool } from '@virgilvox/hackbuild-ui'
+import { HbButton, HbCanvasRail, HbFold, HbSlider, HbToolRail, type HbRailTool } from '@virgilvox/hackbuild-ui'
+import AppParts from '../../docs/AppParts.vue'
 import { MASK_TOOLS, saveFile } from '@virgilvox/hackbuild-ui/vanilla'
 import { probe } from '@hackbuild/ai-env'
 import { openWeightStore } from '@hackbuild/weights'
@@ -155,11 +156,12 @@ async function perObject() {
 const sample = () => studio.value?.setImage(sampleCanvas())
 
 const tab = ref('found')
+// three tabs (docs plan): saved masks and their exports are one tab; the
+// finder keeps confidence in view, its decode settings keep their defaults
 const TABS = [
   { id: 'found', label: 'objects' },
   { id: 'mask', label: 'mask' },
   { id: 'saved', label: 'saved' },
-  { id: 'export', label: 'export' },
 ]
 
 onMounted(async () => {
@@ -200,9 +202,6 @@ onBeforeUnmount(() => {
       <MaskRack v-if="studio" :studio="studio" part="found" />
       <HbFold v-if="st?.ready" summary="finder settings">
         <HbSlider v-model="confidence" label="confidence" :min="0.05" :max="0.95" :step="0.05" />
-        <HbSlider v-model="iou" label="overlap kept (nms iou)" :min="0.3" :max="0.95" :step="0.05" />
-        <HbSlider v-model="minArea" label="smallest object" :min="0" :max="5000" :step="16" unit=" px" />
-        <HbCheckbox v-model="sigmoid">sigmoid on the mask decode</HbCheckbox>
         <HbButton @click="findAll">find again</HbButton>
       </HbFold>
     </template>
@@ -223,12 +222,11 @@ onBeforeUnmount(() => {
     </template>
     <template #tab-saved>
       <MaskRack v-if="studio" :studio="studio" part="saved" />
-    </template>
-    <template #tab-export>
       <MaskRack v-if="studio" :studio="studio" part="export" name="mask" />
       <HbButton v-if="st?.found.length" @click="perObject">one png per object</HbButton>
     </template>
     <template #detail>
+      <AppParts app="masks" />
       <p class="hb-note">keys: a cut, w wand, b brush, e eraser, l lasso, p polygon, m rectangle, o ellipse, g flood, h pan. x swaps add and take away, shift takes away for one press, [ and ] size the brush, space pans, ctrl z undoes, ctrl s saves the mask, delete clears it, + and - zoom, 0 fits. the picture never leaves this tab.</p>
     </template>
   </HbCanvasRail>
