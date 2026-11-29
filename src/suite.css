@@ -67,3 +67,17 @@ html, body, #app { height: 100%; margin: 0; }
   .sx-home .sx-hero .sx-yard:not(.is-live) { height: auto; aspect-ratio: 6 / 5; }
   .sx-hero-rack { border-left: 0; border-top: 2px solid var(--hb-ink); }
 }
+
+/* docs pages (docs plan): the side nav beside one reading column */
+.sx-doc { padding: 24px 24px 64px; max-width: 1180px; margin: 0 auto; }
+.sx-doc .hb-docpage-main { max-width: 880px; }
+.sx-doc-head h1 { margin: 0; }
+.sx-doc-line { font-family: var(--hb-note); font-size: 15px; color: var(--hb-ink-2); margin: 6px 0 0; }
+.sx-doc-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; }
+.sx-doc-links code { font-family: var(--hb-utility); background: var(--hb-paper-sunk); padding: 2px 6px; }
+.sx-doc-view { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.sx-doc-h2 { font-family: var(--hb-readout); font-size: 22px; font-weight: 400; margin: 8px 0 0; border-bottom: var(--hb-border) solid var(--hb-ink); padding-bottom: 4px; }
+.sx-doc-host { min-width: 0; }
+.sx-doc-events { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 0; }
+.sx-doc-events code { font-family: var(--hb-utility); font-size: 13px; background: var(--hb-paper-sunk); padding: 2px 6px; }
+@media (max-width: 560px) { .sx-doc { padding: 16px 12px 48px; } }

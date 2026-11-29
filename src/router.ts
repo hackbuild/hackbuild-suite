@@ -24,6 +24,8 @@ export const router = createRouter({
     { path: '/', name: 'home', component: () => import('./views/HomeView.vue'), meta: { full: true } },
     // an example, one job in one file (rebuild plan 4); a group single file carries none
     ...(__GROUP__ ? [] : [{ path: '/examples/:job/:id', name: 'example', component: () => import('./examples/ExampleView.vue'), meta: { full: true } }]),
+    // a page per view (docs plan); a group single file carries none
+    ...(__GROUP__ ? [] : [{ path: '/parts/:id', name: 'part', component: () => import('./docs/PartPage.vue'), meta: { full: true } }]),
     // the explorers (rebuild plan 4), one folder each; a group single file carries none
     ...(__GROUP__ ? [] : [
       { path: '/x/chat', name: 'x-chat', component: () => import('./explorers/chat/ChatStudio.vue'), meta: { full: true, explorer: 'chat' } },

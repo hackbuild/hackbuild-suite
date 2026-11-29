@@ -216,5 +216,8 @@
   "?stub#/x/generate": {
     "layout": "form-frame",
     "setup": "(async () => { await window.hbExplorer.load(); await window.hbExplorer.generate(); await new Promise((r) => setTimeout(r, 300)) })()"
+  },
+  "?stub#/parts/model-select": {
+    "layout": "doc"
   }
 }

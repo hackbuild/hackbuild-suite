@@ -26,7 +26,7 @@ export function intersects(a, b, min = 4) {
 /** File name part for a route: '#/chat/chat' is 'chat-chat', '#/' is 'home'. */
 export const slug = (route) => route.replace(/^#\/?/, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'home'
 
-export const LAYOUTS = ['stage-rack', 'canvas-rail', 'drop-first', 'conversation', 'gate', 'form-frame', 'home']
+export const LAYOUTS = ['stage-rack', 'canvas-rail', 'drop-first', 'conversation', 'gate', 'form-frame', 'home', 'doc']
 export const CHECKS = ['modal', 'bar', 'controls', 'disabled', 'pink', 'subject', 'rack', 'hscroll', 'overlap', 'words']
 export const LIMITS = { bar: 52, controls: 15, subjectShare: 0.6, phoneSubjectTop: 0.5, rack: 380, rackTabs: [3, 5], rackControls: 20 }
 
@@ -50,11 +50,12 @@ export function judge(m, width, layout = 'stage-rack', cfg = {}) {
   v.disabled = { pass: m.disabled.length === 0, value: m.disabled.length }
   v.pink = !m.pinkVar
     ? { pass: false, value: 'no pink variable' }
-    : { pass: m.pink.length === 1, value: m.pink.length }
-  if (!m.subject) v.subject = { pass: false, value: layout === 'home' ? 'no yard tile' : 'no subject' }
+    : { pass: layout === 'doc' ? m.pink.length <= 1 : m.pink.length === 1, value: m.pink.length } // a docs page shows at most one demo's pink in first view
+  if (layout === 'doc') v.subject = { pass: null, value: 'n/a' } // a docs page reads top down: no subject to fill
+  else if (!m.subject) v.subject = { pass: false, value: layout === 'home' ? 'no yard tile' : 'no subject' }
   else if (wide) v.subject = { pass: m.subject.share >= LIMITS.subjectShare, value: `${Math.round(m.subject.share * 100)} %` }
   else v.subject = { pass: m.subject.top <= m.viewport.height * LIMITS.phoneSubjectTop, value: `top ${Math.round(m.subject.top)} px` }
-  if (!wide || layout === 'gate' || layout === 'home' || (layout === 'conversation' && !m.rack)) v.rack = { pass: null, value: 'n/a' } // clevis has no rack; a conversation rack is optional, judged when present
+  if (!wide || layout === 'gate' || layout === 'home' || layout === 'doc' || (layout === 'conversation' && !m.rack)) v.rack = { pass: null, value: 'n/a' } // clevis has no rack; a conversation rack is optional, judged when present
   else if (!m.rack) v.rack = { pass: false, value: 'no rack' }
   else {
     const ws = m.rack.widths.map(Math.round)

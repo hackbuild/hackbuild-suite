@@ -66,7 +66,9 @@
     "smoke:x-yard": "node tools/smoke-x-yard.mjs",
     "smoke:x-relief": "node tools/smoke-x-relief.mjs",
     "smoke:x-vision": "node tools/smoke-x-vision.mjs",
-    "smoke:x-generate": "node tools/smoke-x-generate.mjs"
+    "smoke:x-generate": "node tools/smoke-x-generate.mjs",
+    "docs:views": "node tools/views-catalogue.mjs",
+    "smoke:docs": "node tools/smoke-docs.mjs"
   },
   "devDependencies": {
     "@types/three": "0.186.0",
@@ -121,7 +123,7 @@
     "@hackbuild/weights": "file:tools/vendor/hackbuild-weights-0.1.3-npm.tgz",
     "@moeru/three-mmd": "0.2.0-beta.3",
     "@pixiv/three-vrm": "3.5.5",
-    "@virgilvox/hackbuild-ui": "file:tools/vendor/hackbuild-ui-0.10.7-7b716f8.tgz",
+    "@virgilvox/hackbuild-ui": "file:tools/vendor/hackbuild-ui-0.10.8-82d47e1.tgz",
     "three": "0.187.0",
     "vue": "3.5.41",
     "vue-router": "4.6.4"

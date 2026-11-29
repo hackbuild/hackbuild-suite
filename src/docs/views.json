@@ -1,0 +1,952 @@
+{
+ "views": {
+  "ModelSelect": {
+   "pkg": "@hackbuild/ai-views",
+   "doc": "A model picker of one job; emits `pick`, `choose`, `loaded` and `failed`.",
+   "mount": "mountModelSelect",
+   "props": [
+    {
+     "name": "job",
+     "type": "Job",
+     "required": false,
+     "default": "\"chat\"",
+     "doc": "The job to pick for when no pick is passed: chat, voice, transcribe, detect and the rest."
+    },
+    {
+     "name": "pick",
+     "type": "ModelPick",
+     "required": false,
+     "doc": "A picker made with useModelPick, shared with the code that uses the model. Without one the view makes its own and emits it as `pick`."
+    },
+    {
+     "name": "variant",
+     "type": "\"line\" | \"chip\"",
+     "required": false,
+     "default": "\"line\"",
+     "doc": "\"line\" (default): the one line and the pink load. \"chip\": the one model chip of the bar."
+    },
+    {
+     "name": "go",
+     "type": "boolean",
+     "required": false,
+     "default": "true",
+     "doc": "Draw the pink load. Off on a gate, whose own button is the pink action."
+    },
+    {
+     "name": "env",
+     "type": "Env",
+     "required": false,
+     "doc": "What this machine can run, from probe(); rows it cannot run say why. Used only when no pick is passed."
+    },
+    {
+     "name": "loader",
+     "type": "Loader",
+     "required": false,
+     "doc": "Fetches and starts the chosen model, such as jobLoader(job). Used only when no pick is passed."
+    }
+   ],
+   "events": [
+    "choose",
+    "pick",
+    "loaded",
+    "failed"
+   ],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-model.ts"
+  },
+  "ChatPane": {
+   "pkg": "@hackbuild/ai-views",
+   "doc": "The turns of a chat thread.",
+   "mount": "mountChatPane",
+   "props": [
+    {
+     "name": "thread",
+     "type": "ChatThread",
+     "required": true
+    },
+    {
+     "name": "name",
+     "type": "string",
+     "required": false,
+     "default": "\"reply\"",
+     "doc": "The reply's name in its head."
+    },
+    {
+     "name": "emptyName",
+     "type": "string",
+     "required": false,
+     "default": "\"what are we working on?\"",
+     "doc": "The empty state, in Permanent Marker."
+    },
+    {
+     "name": "emptyNote",
+     "type": "string",
+     "required": false,
+     "default": "\"\""
+    }
+   ],
+   "events": [],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-chat.ts"
+  },
+  "Composer": {
+   "pkg": "@hackbuild/ai-views",
+   "doc": "The message box of a chat thread.",
+   "mount": "mountComposer",
+   "props": [
+    {
+     "name": "thread",
+     "type": "ChatThread",
+     "required": true
+    },
+    {
+     "name": "placeholder",
+     "type": "string",
+     "required": false,
+     "default": "\"say something\""
+    }
+   ],
+   "events": [],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-chat.ts"
+  },
+  "TranscribeDrop": {
+   "pkg": "@hackbuild/ai-views",
+   "doc": "The drop zone that becomes the transcript; emits `sample` and `drop` (the handle, whose `pick` opens the file picker).",
+   "mount": "mountTranscribeDrop",
+   "props": [
+    {
+     "name": "queue",
+     "type": "Queue",
+     "required": true
+    },
+    {
+     "name": "accept",
+     "type": "string",
+     "required": false,
+     "default": "\"audio/*,video/*\""
+    },
+    {
+     "name": "sampleLabel",
+     "type": "string",
+     "required": false,
+     "default": "\"\"",
+     "doc": "A sample a person can try with no file; the page queues it."
+    },
+    {
+     "name": "title",
+     "type": "string",
+     "required": false,
+     "default": "\"\""
+    },
+    {
+     "name": "note",
+     "type": "string",
+     "required": false,
+     "default": "\"\""
+    },
+    {
+     "name": "folders",
+     "type": "boolean",
+     "required": false,
+     "default": "false",
+     "doc": "A \"choose a folder\" button; a dropped folder is read whole either way."
+    },
+    {
+     "name": "showDropped",
+     "type": "boolean",
+     "required": false,
+     "default": "false"
+    }
+   ],
+   "events": [
+    "sample",
+    "drop"
+   ],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-transcribe.ts"
+  },
+  "ExportMenu": {
+   "pkg": "@hackbuild/ai-views",
+   "doc": "The export menu of a transcribe queue: four formats, copy, all as zip, undo and redo.",
+   "mount": "mountExportMenu",
+   "props": [
+    {
+     "name": "queue",
+     "type": "Queue",
+     "required": true
+    },
+    {
+     "name": "tool",
+     "type": "string",
+     "required": false,
+     "default": "\"\""
+    },
+    {
+     "name": "go",
+     "type": "boolean",
+     "required": false,
+     "default": "false"
+    }
+   ],
+   "events": [],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-transcribe.ts"
+  },
+  "MemoryPane": {
+   "pkg": "@hackbuild/ai-views",
+   "doc": "A memory pane over a store; emits `pane` with the handle (refresh, used).",
+   "mount": "mountMemoryPane",
+   "props": [
+    {
+     "name": "memory",
+     "type": "MemoryLike",
+     "required": true
+    },
+    {
+     "name": "name",
+     "type": "string",
+     "required": false,
+     "default": "\"memory\""
+    },
+    {
+     "name": "by",
+     "type": "\"source\" | \"kind\"",
+     "required": false,
+     "default": "\"source\"",
+     "doc": "The chip filter: by source (default) or by kind."
+    },
+    {
+     "name": "kinds",
+     "type": "Record<string, string>",
+     "required": false,
+     "doc": "Chip words for kinds, as { doc: \"imported\", lore: \"background\" }."
+    },
+    {
+     "name": "exportLabel",
+     "type": "string",
+     "required": false,
+     "default": "\"export\"",
+     "doc": "The export button's words (default \"export\")."
+    },
+    {
+     "name": "acts",
+     "type": "MemoryPaneOptions[\"acts\"]",
+     "required": false,
+     "doc": "Extra footer actions, as consolidate; `onAct` gets the id."
+    }
+   ],
+   "events": [
+    "pane",
+    "change",
+    "act"
+   ],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-talk.ts"
+  },
+  "SourcesDrop": {
+   "pkg": "@hackbuild/ai-views",
+   "doc": "A sources drop: files and folders into memory through `ingest`.",
+   "mount": "mountSourcesDrop",
+   "props": [
+    {
+     "name": "ingest",
+     "type": "SourcesDropOptions[\"ingest\"]",
+     "required": true,
+     "doc": "@hackbuild/memory `ingest(mem, files, o)` bound to a store."
+    },
+    {
+     "name": "accept",
+     "type": "string",
+     "required": false,
+     "default": "\"\""
+    }
+   ],
+   "events": [],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-talk.ts"
+  },
+  "PersonaRack": {
+   "pkg": "@hackbuild/ai-views",
+   "doc": "A persona rack.",
+   "mount": "mountPersonaRack",
+   "props": [
+    {
+     "name": "rack",
+     "type": "PersonaState",
+     "required": true
+    }
+   ],
+   "events": [],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-talk.ts"
+  },
+  "VoiceRow": {
+   "pkg": "@hackbuild/ai-views",
+   "doc": "A voice row.",
+   "mount": "mountVoiceRow",
+   "props": [
+    {
+     "name": "row",
+     "type": "VoiceState",
+     "required": true
+    },
+    {
+     "name": "test",
+     "type": "string",
+     "required": false,
+     "default": "\"\""
+    }
+   ],
+   "events": [],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-talk.ts"
+  },
+  "VoiceClone": {
+   "pkg": "@hackbuild/ai-views",
+   "doc": "The voice clone row of a speaker; `can` says the loaded voice clones.",
+   "mount": "mountVoiceClone",
+   "props": [
+    {
+     "name": "speaker",
+     "type": "Speaker",
+     "required": true
+    },
+    {
+     "name": "can",
+     "type": "boolean",
+     "required": false,
+     "default": "true"
+    },
+    {
+     "name": "seconds",
+     "type": "number",
+     "required": false,
+     "default": "10"
+    },
+    {
+     "name": "hint",
+     "type": "string",
+     "required": false,
+     "default": "\"\""
+    }
+   ],
+   "events": [],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-talk.ts"
+  },
+  "SessionMenu": {
+   "pkg": "@hackbuild/ai-views",
+   "doc": "The session menu of a chat list; emits `import` with the number of chats.",
+   "mount": "mountSessionMenu",
+   "props": [
+    {
+     "name": "list",
+     "type": "ChatListState",
+     "required": true
+    }
+   ],
+   "events": [
+    "import"
+   ],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-talk.ts"
+  },
+  "TranscriptView": {
+   "pkg": "@hackbuild/ai-views",
+   "doc": "The selected transcript, or its export buttons when `exports` is set.",
+   "mount": "mountTranscriptView",
+   "props": [
+    {
+     "name": "queue",
+     "type": "Queue",
+     "required": true
+    },
+    {
+     "name": "exports",
+     "type": "boolean",
+     "required": false,
+     "default": "false"
+    }
+   ],
+   "events": [],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-transcribe.ts"
+  },
+  "MaskStudio": {
+   "pkg": "@hackbuild/ai-views",
+   "doc": "A mask studio; emits `studio` with the mounted studio, `sample` when the sample button is pressed, and with `demand` set, `want` when a tool needs a model not loaded yet.",
+   "mount": "mountMaskStudio",
+   "props": [
+    {
+     "name": "models",
+     "type": "MaskModels",
+     "required": false,
+     "default": "{}"
+    },
+    {
+     "name": "sampleLabel",
+     "type": "string",
+     "required": false,
+     "default": "\"\""
+    },
+    {
+     "name": "demand",
+     "type": "boolean",
+     "required": false,
+     "default": "false"
+    }
+   ],
+   "events": [
+    "studio",
+    "sample",
+    "want"
+   ],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-mask.ts"
+  },
+  "MaskTools": {
+   "pkg": "@hackbuild/ai-views",
+   "doc": "The tool rail of a mask studio.",
+   "mount": "mountMaskTools",
+   "props": [
+    {
+     "name": "studio",
+     "type": "Studio",
+     "required": true
+    }
+   ],
+   "events": [],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-mask.ts"
+  },
+  "MaskVerbs": {
+   "pkg": "@hackbuild/ai-views",
+   "doc": "The undo, redo and zoom row of a mask studio.",
+   "mount": "mountMaskVerbs",
+   "props": [
+    {
+     "name": "studio",
+     "type": "Studio",
+     "required": true
+    }
+   ],
+   "events": [],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-mask.ts"
+  },
+  "MaskRack": {
+   "pkg": "@hackbuild/ai-views",
+   "doc": "One rack part of a mask studio: found, mask, saved or export.",
+   "mount": "mountMaskRack",
+   "props": [
+    {
+     "name": "studio",
+     "type": "Studio",
+     "required": true
+    },
+    {
+     "name": "part",
+     "type": "\"found\" | \"mask\" | \"saved\" | \"export\"",
+     "required": false,
+     "default": "\"found\""
+    },
+    {
+     "name": "name",
+     "type": "string",
+     "required": false,
+     "default": "\"mask\""
+    }
+   ],
+   "events": [],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-mask.ts"
+  },
+  "ModelJobs": {
+   "pkg": "@hackbuild/ai-views",
+   "doc": "A jobs rack: a line per job, presets and load all.",
+   "mount": "mountModelJobs",
+   "props": [
+    {
+     "name": "jobs",
+     "type": "JobsPick",
+     "required": true,
+     "doc": "The rack made with useJobsPick: one picker per job, presets and load all."
+    },
+    {
+     "name": "go",
+     "type": "boolean",
+     "required": false,
+     "default": "true",
+     "doc": "Draw the pink load all. Off on a gate, whose own button is the pink action."
+    }
+   ],
+   "events": [],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-model.ts"
+  },
+  "TranscribeQueue": {
+   "pkg": "@hackbuild/ai-views",
+   "doc": "The file list of a transcribe queue.",
+   "mount": "mountTranscribeQueue",
+   "props": [
+    {
+     "name": "queue",
+     "type": "Queue",
+     "required": true
+    }
+   ],
+   "events": [],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-transcribe.ts"
+  },
+  "MemoryInspector": {
+   "pkg": "@hackbuild/ai-views",
+   "doc": "Shows a recall trace as a table.",
+   "mount": "mountMemoryInspector",
+   "props": [
+    {
+     "name": "recall",
+     "type": "RecallLike | null",
+     "required": false,
+     "default": "null"
+    }
+   ],
+   "events": [],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/memory.ts"
+  },
+  "ChatList": {
+   "pkg": "@hackbuild/ai-views",
+   "doc": "The chat list rail of a `chatList`.",
+   "mount": "mountChatList",
+   "props": [
+    {
+     "name": "list",
+     "type": "ChatListState",
+     "required": true
+    },
+    {
+     "name": "label",
+     "type": "string",
+     "required": false,
+     "default": "\"chats\""
+    }
+   ],
+   "events": [],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-chat.ts"
+  },
+  "ContextMeter": {
+   "pkg": "@hackbuild/ai-views",
+   "doc": "Shows what the next request carries against the context budget.",
+   "mount": "mountContextMeter",
+   "props": [
+    {
+     "name": "thread",
+     "type": "ChatThread",
+     "required": true
+    },
+    {
+     "name": "budget",
+     "type": "number",
+     "required": false,
+     "default": "4096"
+    },
+    {
+     "name": "system",
+     "type": "string",
+     "required": false,
+     "default": "\"\""
+    }
+   ],
+   "events": [],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-chat.ts"
+  },
+  "FrameView": {
+   "pkg": "@hackbuild/ai-views",
+   "doc": "Draws a frame with boxes, landmarks and a caption; emits `view` with the mounted view.",
+   "mount": "mountFrameView",
+   "props": [
+    {
+     "name": "source",
+     "type": "string | HTMLImageElement | HTMLVideoElement | HTMLCanvasElement | null",
+     "required": false,
+     "default": "null"
+    },
+    {
+     "name": "results",
+     "type": "FrameResults",
+     "required": false,
+     "default": "{}"
+    },
+    {
+     "name": "mirror",
+     "type": "boolean",
+     "required": false,
+     "default": "false"
+    }
+   ],
+   "events": [
+    "view"
+   ],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-frame.ts"
+  },
+  "CameraFeed": {
+   "pkg": "@hackbuild/ai-views",
+   "doc": "Opens the camera; emits `feed` with the feed and `frame` with the video at `fps`.",
+   "mount": "mountCameraFeed",
+   "props": [
+    {
+     "name": "fps",
+     "type": "number",
+     "required": false,
+     "default": "4",
+     "doc": "Called with the video this many times a second while live. Default 4."
+    }
+   ],
+   "events": [
+    "feed",
+    "frame"
+   ],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-frame.ts"
+  },
+  "CharacterStage": {
+   "pkg": "@hackbuild/motion-views",
+   "doc": "The character stage. Use it as the stage of HbStageRack; the inset slot sits top left.",
+   "mount": "characterStage",
+   "props": [
+    {
+     "name": "name",
+     "type": "string",
+     "required": false,
+     "doc": "The name on the corner plate. Default the body's name."
+    },
+    {
+     "name": "src",
+     "type": "string",
+     "required": false,
+     "doc": "A model URL to show; the placeholder body shows until it loads, and without one."
+    },
+    {
+     "name": "framing",
+     "type": "Framing",
+     "required": false,
+     "default": "\"bust\"",
+     "doc": "Bust frames from the knees to just over the head; full shows the whole body. Default bust."
+    },
+    {
+     "name": "verbs",
+     "type": "readonly Verb[]",
+     "required": false,
+     "default": "DEFAULT_VERBS"
+    },
+    {
+     "name": "drop",
+     "type": "boolean",
+     "required": false,
+     "default": "true",
+     "doc": "Take files dropped on the stage. Default true."
+    },
+    {
+     "name": "options",
+     "type": "CharacterStageOptions",
+     "required": false,
+     "default": "{}",
+     "doc": "Stage options: the vrm hook, lights, follow, hello."
+    }
+   ],
+   "events": [
+    "loaded",
+    "failed",
+    "doing",
+    "verb",
+    "framing"
+   ],
+   "source": "https://github.com/hackbuild/hackbuild-motion/blob/main/packages/motion-views/src/character-stage.ts"
+  },
+  "AvatarDrop": {
+   "pkg": "@hackbuild/motion-views",
+   "doc": "The avatar drop card: zone, still, size, licence and rig check.",
+   "mount": "avatarDrop",
+   "props": [
+    {
+     "name": "go",
+     "type": "boolean",
+     "required": false,
+     "default": "false",
+     "doc": "The pick button is the one pink action of the screen. Default false."
+    },
+    {
+     "name": "label",
+     "type": "string",
+     "required": false,
+     "doc": "The pick button's words."
+    },
+    {
+     "name": "options",
+     "type": "AvatarDropOptions",
+     "required": false,
+     "default": "{}"
+    }
+   ],
+   "events": [
+    "picked",
+    "checked",
+    "failed",
+    "use"
+   ],
+   "source": "https://github.com/hackbuild/hackbuild-motion/blob/main/packages/motion-views/src/avatar-drop.ts"
+  },
+  "ClipStrip": {
+   "pkg": "@hackbuild/motion-views",
+   "doc": "The clip strip: stills to pick from and one play button.",
+   "mount": "clipStrip",
+   "props": [
+    {
+     "name": "items",
+     "type": "readonly StripItem[]",
+     "required": false,
+     "default": "[]"
+    },
+    {
+     "name": "current",
+     "type": "string | null",
+     "required": false,
+     "default": "null",
+     "doc": "The picked clip; default the first."
+    },
+    {
+     "name": "playing",
+     "type": "boolean",
+     "required": false,
+     "default": "false"
+    },
+    {
+     "name": "go",
+     "type": "boolean",
+     "required": false,
+     "default": "true",
+     "doc": "The play button is the one pink action of the screen. Default true."
+    },
+    {
+     "name": "label",
+     "type": "string",
+     "required": false,
+     "default": "\"clips\"",
+     "doc": "Accessible name of the strip."
+    }
+   ],
+   "events": [
+    "pick",
+    "play",
+    "stop",
+    "thumb"
+   ],
+   "source": "https://github.com/hackbuild/hackbuild-motion/blob/main/packages/motion-views/src/clip-strip.ts"
+  },
+  "DrivesBars": {
+   "pkg": "@hackbuild/agents-views",
+   "doc": "The behavior block, utility rows (current in pink) and drive rows.",
+   "mount": "drivesBars",
+   "props": [
+    {
+     "name": "state",
+     "type": "DrivesBarsState",
+     "required": true
+    },
+    {
+     "name": "note",
+     "type": "string",
+     "required": false,
+     "doc": "the note under the utility rows while no switch is pending"
+    }
+   ],
+   "events": [],
+   "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/agents-views/src/drives-bars.ts"
+  },
+  "AssociationsTable": {
+   "pkg": "@hackbuild/agents-views",
+   "doc": "The cues by acts heat table with attention, the explanation and reset. Emits `reset`.",
+   "mount": "associationsTable",
+   "props": [
+    {
+     "name": "state",
+     "type": "AssociationsState",
+     "required": true
+    },
+    {
+     "name": "limit",
+     "type": "number",
+     "required": false,
+     "default": "16",
+     "doc": "rows shown, newest last (default 16)"
+    }
+   ],
+   "events": [
+    "reset"
+   ],
+   "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/agents-views/src/associations-table.ts"
+  },
+  "EyeInset": {
+   "pkg": "@hackbuild/agents-views",
+   "doc": "The eye card. `draw` paints a frame of the selected who; call the exposed `frame()` each frame (a template ref). v-model:who is the selected id.",
+   "mount": "eyeInset",
+   "props": [
+    {
+     "name": "who",
+     "type": "EyeWho[]",
+     "required": true,
+     "doc": "the who switch, at least one"
+    },
+    {
+     "name": "draw",
+     "type": "(canvas: HTMLCanvasElement, who: EyeWho) => string | void",
+     "required": true,
+     "doc": "Draws one frame of `who` on the canvas, inside `who.eye.render` when there is an eye. A returned string becomes the mode line."
+    },
+    {
+     "name": "selected",
+     "type": "string",
+     "required": false,
+     "doc": "the selected id; the first by default"
+    },
+    {
+     "name": "width",
+     "type": "number",
+     "required": false,
+     "default": "320",
+     "doc": "canvas width in pixels (default 320)"
+    },
+    {
+     "name": "height",
+     "type": "number",
+     "required": false,
+     "default": "160",
+     "doc": "canvas height in pixels (default 160)"
+    }
+   ],
+   "events": [
+    "update:selected"
+   ],
+   "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/agents-views/src/eye-inset.ts"
+  },
+  "PlanLog": {
+   "pkg": "@hackbuild/agents-views",
+   "doc": "The plan log: last plan, goals, thoughts and steps. `steps: false` leaves the step log out.",
+   "mount": "planLog",
+   "props": [
+    {
+     "name": "state",
+     "type": "PlanLogState",
+     "required": true
+    },
+    {
+     "name": "steps",
+     "type": "boolean",
+     "required": false,
+     "default": "true"
+    }
+   ],
+   "events": [],
+   "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/agents-views/src/plan-log.ts"
+  },
+  "StepLog": {
+   "pkg": "@hackbuild/agents-views",
+   "doc": "The step log: one rack log row per tool call.",
+   "mount": "stepLog",
+   "props": [
+    {
+     "name": "steps",
+     "type": "readonly StepLine[]",
+     "required": true
+    },
+    {
+     "name": "empty",
+     "type": "string",
+     "required": false,
+     "default": "\"no steps yet.\""
+    }
+   ],
+   "events": [],
+   "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/agents-views/src/plan-log.ts"
+  },
+  "MapInset": {
+   "pkg": "@hackbuild/agents-views",
+   "doc": "The map card. `map` returns the map; call the exposed `frame()` to draw it (a template ref).",
+   "mount": "mapInset",
+   "props": [
+    {
+     "name": "map",
+     "type": "() => MapState",
+     "required": true,
+     "doc": "the map now; read on every `frame()`"
+    },
+    {
+     "name": "size",
+     "type": "number",
+     "required": false,
+     "default": "160",
+     "doc": "canvas side in pixels (default 160)"
+    }
+   ],
+   "events": [],
+   "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/agents-views/src/map-inset.ts"
+  },
+  "Yard": {
+   "pkg": "@hackbuild/agents-views",
+   "doc": "Mounts the yard in `host`. The yard keeps one instance per page: its parts find each other by id. Its stylesheet goes into the document head once. Load hackbuild-ui's `hackbuild.css` on the page for the look.",
+   "mount": "mountYard",
+   "props": [
+    {
+     "name": "physics",
+     "type": "() => Promise<unknown>",
+     "required": true,
+     "doc": "Returns the `@dimforge/rapier3d-compat` module (or its default export). The yard calls `init()` on it. It is a function so a host can load the 1.6 MB gzip (measured) core lazily, from its own bundle or from a plain file."
+    },
+    {
+     "name": "dog",
+     "type": "YardAsset",
+     "required": true,
+     "doc": "The dog model, a binary glTF with the rig the yard expects."
+    },
+    {
+     "name": "human",
+     "type": "YardAsset | null",
+     "required": false,
+     "doc": "The person model, a binary glTF; null or left out draws a placeholder of capsules."
+    },
+    {
+     "name": "anims",
+     "type": "YardAsset | object",
+     "required": true,
+     "doc": "The person's clip pack (JSON with roles, fps and clips), as an object or an asset."
+    },
+    {
+     "name": "voice",
+     "type": "YardAsset | null",
+     "required": false,
+     "doc": "His voice reference, a wav for the cloned voice; left out, he speaks in a browser voice."
+    },
+    {
+     "name": "hub",
+     "type": "string",
+     "required": false,
+     "doc": "A model hub base URL for the cortex models in place of https://huggingface.co/."
+    },
+    {
+     "name": "bar",
+     "type": "HTMLElement | null",
+     "required": false,
+     "doc": "Where the readout chips, the setup button and the command button go, such as the host's header. Left out, the two buttons float in the stage's top right corner, apart from the verbs, and the chips are not shown."
+    },
+    {
+     "name": "params",
+     "type": "string",
+     "required": false,
+     "doc": "The yard's switches as a query string: `test&seed=N` for lockstep, `seed=N&speed=S`, `cortex=stub`, `stubloads`. Default: the page hash, when `reseed` is also left out."
+    },
+    {
+     "name": "reseed",
+     "type": "(params: string) => void",
+     "required": false,
+     "doc": "Runs a new seed (the tune tab's seed row). Left out with `params`, the row only reads."
+    },
+    {
+     "name": "setup",
+     "type": "boolean",
+     "required": false,
+     "doc": "Opens the setup panel on a first visit (default true); the setup button opens it anyway."
+    },
+    {
+     "name": "suiteUrl",
+     "type": "string",
+     "required": false,
+     "doc": "The suite's base URL; links into it show only when it is set."
+    }
+   ],
+   "events": [],
+   "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/agents-views/src/yard.ts"
+  }
+ }
+}

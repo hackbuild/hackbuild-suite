@@ -36,7 +36,7 @@ const example = computed(() => (route.name === 'example' ? findExample(String(ro
 const bare = computed(() => route.meta.bare === true)
 const full = computed(() => route.meta.full === true)
 const explorer = computed(() => EXPLORERS.find((e) => e.id === route.meta.explorer))
-const name = computed(() => tool.value?.title ?? explorer.value?.title ?? (example.value ? example.value.id.replace(/-/g, ' ') : route.name === 'home' ? 'suite' : 'not found'))
+const name = computed(() => tool.value?.title ?? explorer.value?.title ?? (example.value ? example.value.id.replace(/-/g, ' ') : route.name === 'home' ? 'suite' : route.name === 'part' ? 'docs' : 'not found'))
 
 // the chip: an example hands its own pick over; a tool gets one for its job
 const toolChip = shallowRef<ModelPick | null>(null)
