@@ -23,7 +23,9 @@ try {
   await page.setViewport({ width: 1440, height: 900 })
   await page.goto(`${server.base}?stub#/x/vision`, { waitUntil: 'load' })
   await page.waitForSelector('.hb-lay-empty .hb-btn-go', { timeout: 10000 }).catch(() => fail('no empty frame with its pink action'))
-  await wait(400)
+  // the shell may remount the page once as it restores the last route: wait out the settle
+  await wait(800)
+  await page.waitForFunction(() => document.querySelectorAll('.hb-lay-tools button').length >= 7, { timeout: 8000 }).catch(() => fail('no rail drawn'))
   const pinks = () => page.evaluate(() => [...document.querySelectorAll('.hb-btn-go')].filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()))
   const first = await page.evaluate(() => ({
     rail: document.querySelectorAll('.hb-lay-tools button').length,
@@ -32,7 +34,7 @@ try {
   const p0 = await pinks()
   if (p0.length !== 1 || p0[0] !== 'open an image') fail(`first view pink: ${p0.join(', ')}`)
   if (first.rail < 7) fail(`the rail holds ${first.rail} buttons`)
-  if (first.tabs.join(' ') !== 'found ask kept export') fail(`tabs: ${first.tabs.join(', ')}`)
+  if (first.tabs.length !== 0) fail(`tabs: ${first.tabs.join(', ')}; one panel wanted`)
 
   const S = (fn, a) => page.evaluate(fn, a)
   await page.evaluate(() => [...document.querySelectorAll('.hb-lay-empty button')].find((b) => b.textContent.trim() === 'try the sample').click())
@@ -72,17 +74,19 @@ try {
   if (!(await S(() => window.hbExplorer.state().answers.length))) fail('the question got no answer')
   // keep and restore
   await S(() => window.hbExplorer.remember())
-  const tab = (name) => page.evaluate((n) => [...document.querySelectorAll('.hb-rack [role=tab]')].find((t) => t.textContent.trim() === n).click(), name)
-  await tab('kept')
   await wait(200)
   if ((await S(() => window.hbExplorer.state().kept)) !== 1) fail('keep this frame kept nothing')
-  await tab('export')
-  await wait(200)
+  await wait(400)
   const ex = await page.$$eval('.hb-rack-pane:not([hidden]) button', (b) => b.map((x) => x.textContent.trim()))
   for (const want of ['picture with marks, png', 'results, json']) if (!ex.includes(want)) fail(`no ${want} in export: ${ex.join(', ')}`)
   if ((await pinks()).length !== 1) fail(`more than one pink: ${(await pinks()).join(', ')}`)
+  const panel = await page.evaluate(() => ({ heads: [...document.querySelectorAll('.hb-rack .hb-panel-hd')].map((h) => h.textContent.trim()), keeps: [...document.querySelectorAll('.hb-rack button')].filter((b) => b.textContent.trim() === 'keep this frame').length, raw: document.querySelectorAll('.hb-rack-detail input[type=range]:not(.hb-slider input)').length }))
+  if (!panel.heads.includes('ask') || !panel.heads.includes('kept')) fail(`panel sections: ${panel.heads.join(', ')}`)
+  if (panel.keeps) fail('a second keep this frame in the panel')
+  const parts = await page.evaluate(() => { const b = document.querySelector('[data-app-parts]'); return b ? { original: b.textContent.includes('arbor'), links: b.querySelectorAll('a[href*="/parts/"]').length } : null })
+  if (!parts || !parts.original || parts.links < 3) fail(`made from block: ${JSON.stringify(parts)}`)
   if (errors.length) fail(`console errors:\n${errors.join('\n')}`)
-  console.log(`smoke-x-vision: ok. one pink (${p0[0]}), ${first.rail} rail buttons, 4 tabs; the pink named ${p1[0]}; nano found 2, medium found 3; each look replaced the last; clear emptied the frame; a question answered; a frame kept; 2 exports (measured)`)
+  console.log(`smoke-x-vision: ok. one pink (${p0[0]}), ${first.rail} rail buttons, one panel (found, ask, kept, exports), the made from block; the pink named ${p1[0]}; nano found 2, medium found 3; each look replaced the last; clear emptied the frame; a question answered; a frame kept; 2 exports (measured)`)
 } finally {
   await chrome.close()
   server.close?.()

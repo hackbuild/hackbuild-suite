@@ -7,7 +7,8 @@
 // picture, the sample or the camera feeds it. Each look loads its model
 // from the chip, or from the pink load button that names the size.
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
-import { HbButton, HbCanvasRail, HbHistoryStrip, HbInput, HbKv, HbSeg, HbToolRail, type HbHistoryItem, type HbRailTool } from '@virgilvox/hackbuild-ui'
+import { HbButton, HbCanvasRail, HbHistoryStrip, HbInput, HbKv, HbSeg, HbSlider, HbToolRail, type HbHistoryItem, type HbRailTool } from '@virgilvox/hackbuild-ui'
+import AppParts from '../../docs/AppParts.vue'
 import { instanceColour, saveFile } from '@virgilvox/hackbuild-ui/vanilla'
 import { probe } from '@hackbuild/ai-env'
 import { openWeightStore } from '@hackbuild/weights'
@@ -50,8 +51,8 @@ function setTool(t: string) {
   tool.value = t as Look
   if (t in MARK) picks.landmarks.choose(MARK[t as Kind])
   chipPick.value = pick.value
-  if (t === 'ask') tab.value = 'ask'
-  else if (frame.value && ready.value) void look()
+  // ask sits in the one panel; the other tools look at once
+  if (t !== 'ask' && frame.value && ready.value) void look()
 }
 
 // detector sizes: yolov10 nano, small and medium (AGPL-3.0), sizes from the records
@@ -245,7 +246,6 @@ function still() {
 async function askNow() {
   const q = question.value.trim()
   if (!q || !(frame.value || live.value)) return
-  tab.value = 'ask'
   if (!picks.vision.snapshot().loaded) {
     tool.value = 'ask'
     chipPick.value = picks.vision
@@ -306,12 +306,9 @@ const resultsJson = () => saveFile(`${name.value || 'frame'}.json`, new Blob([JS
 const hasResult = computed(() => groups.value.length > 0 || !!found.value.caption || !!found.value.gestures)
 
 const tab = ref('found')
-const TABS = [
-  { id: 'found', label: 'found' },
-  { id: 'ask', label: 'ask' },
-  { id: 'kept', label: 'kept' },
-  { id: 'export', label: 'export' },
-]
+// one panel (docs plan): what was found, then ask, then the kept frames
+// and the two exports, each thin on its own
+const TABS = [{ id: 'found', label: 'found' }]
 
 // keys: the rail letters, space looks again or keeps the live frame; m stays the bar's
 function onKey(e: KeyboardEvent) {
@@ -386,36 +383,29 @@ onBeforeUnmount(() => {
       <ul v-if="groups.length" class="xv-groups">
         <li v-for="[k, g] in groups" :key="k"><span>{{ k }}</span><span>{{ g.n }}<template v-if="g.best">, sure {{ Math.round(g.best * 100) }}%</template></span></li>
       </ul>
-      <HbButton v-if="frame && hasResult && !live" @click="remember">keep this frame</HbButton>
-      <HbButton v-if="frame || live" @click="fileIn?.click()">another image</HbButton>
-    </template>
-    <template #tab-ask>
-      <HbInput v-model="question" aria-label="a question about the picture" placeholder="what is on the desk" @keydown.enter="askNow" />
-      <HbButton v-if="(frame || live) && question.trim()" :loading="busy || loading" @click="askNow">ask</HbButton>
+      <h3 class="hb-panel-hd">ask</h3>
+      <form class="xv-ask" @submit.prevent="askNow">
+        <HbInput v-model="question" aria-label="a question about the picture" placeholder="what is on the desk" />
+        <HbButton v-if="(frame || live) && question.trim()" type="submit" :loading="busy || loading">ask</HbButton>
+      </form>
       <p v-if="note && tool === 'ask'" class="hb-note" role="status">{{ note }}</p>
-      <p v-if="!frame && !live" class="hb-note">open an image first. the answer comes from {{ picks.vision.snapshot().row?.name ?? 'a vision model' }}, {{ picks.vision.snapshot().row?.size ?? 'size unknown' }}.</p>
-      <dl class="xv-answers">
+      <dl v-if="answers.length" class="xv-answers">
         <template v-for="a in answers" :key="a.q + a.ms"><dt>{{ a.q }}</dt><dd>{{ a.a }} <span class="hb-note">{{ a.ms }} ms</span></dd></template>
       </dl>
-    </template>
-    <template #tab-kept>
+      <h3 class="hb-panel-hd">kept</h3>
       <HbHistoryStrip :items="history" :current="null" empty="kept frames land here. a press brings one back with what was found." @restore="restore" />
-    </template>
-    <template #tab-export>
-      <template v-if="frame && hasResult">
+      <p v-if="frame && hasResult" class="xv-exports">
         <HbButton @click="seenPng">picture with marks, png</HbButton>
         <HbButton @click="resultsJson">results, json</HbButton>
-      </template>
-      <p v-else class="hb-note">exports appear once something is found.</p>
+      </p>
     </template>
     <template #detail>
+      <AppParts app="vision" />
       <template v-if="tool === 'detect'">
         <p class="hb-note">detector size: bigger finds more, slower.</p>
         <HbSeg v-model="size" toggle :options="SIZES" aria-label="detector size" />
       </template>
-      <label class="xv-floor">confidence floor {{ Math.round(minScore * 100) }}%
-        <input v-model.number="minScore" type="range" min="0.1" max="0.9" step="0.05" aria-label="confidence floor">
-      </label>
+      <HbSlider v-model="minScore" label="confidence floor" :min="0.1" :max="0.9" :step="0.05" :format="(v: number) => `${Math.round(v * 100)}%`" />
       <p v-if="hidden > 0" class="hb-note">{{ hidden }} weaker {{ hidden === 1 ? 'guess' : 'guesses' }} hidden.</p>
       <HbKv v-if="took" label="last look" :value="`${took} ms`" />
       <p class="hb-note">keys: d things, f face, h hands, p body, g gestures, c caption, q ask, space looks again or keeps the live frame. the yolov10 detectors are agpl-3.0; face, hand and body points run on mediapipe (apache-2.0); captions and questions on smolvlm, lfm2-vl or gemma 4 e2b.</p>
@@ -433,7 +423,8 @@ onBeforeUnmount(() => {
 .xv-groups { list-style: none; margin: 0 0 var(--hb-s-3, 12px); padding: 0; }
 .xv-groups li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--hb-paper-edge, #d8cfbd); }
 .xv-groups li span:last-child { font-family: var(--hb-readout); font-size: 17px; }
-.xv-floor { display: flex; flex-direction: column; gap: 4px; margin-bottom: var(--hb-s-2, 8px); }
+.xv-ask { display: flex; gap: var(--hb-s-2, 8px); }
+.xv-exports { display: flex; flex-wrap: wrap; gap: var(--hb-s-2, 8px); margin: var(--hb-s-3, 12px) 0 0; }
 .xv-caption { margin: 0 0 var(--hb-s-3, 12px); font-family: var(--hb-note); font-size: 15px; line-height: 1.4; }
 .xv-answers { margin: var(--hb-s-3, 12px) 0 0; }
 .xv-answers dt { font-weight: 600; margin-top: var(--hb-s-2, 8px); }
