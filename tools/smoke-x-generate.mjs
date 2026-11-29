@@ -24,7 +24,9 @@ try {
   await page.setViewport({ width: 1440, height: 900 })
   await page.goto(`${server.base}?stub#/x/generate`, { waitUntil: 'load' })
   await page.waitForSelector('.hb-lay-empty', { timeout: 10000 }).catch(() => fail('no empty frame'))
-  await wait(400)
+  // the shell may remount the page once as it restores the last route: wait out the settle
+  await wait(800)
+  await page.waitForFunction(() => [...document.querySelectorAll('.hb-btn-go')].some((b) => b.checkVisibility()), { timeout: 8000 }).catch(() => fail('no pink drawn'))
   const pinks = () => page.evaluate(() => [...document.querySelectorAll('.hb-btn-go')].filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()))
   const S = (fn, a) => page.evaluate(fn, a)
   const p0 = await pinks()
@@ -56,7 +58,12 @@ try {
   if (!verbs.includes('download png')) fail(`no download png: ${verbs.join(', ')}`)
   if ((await pinks()).length !== 1) fail(`more than one pink: ${(await pinks()).join(', ')}`)
   if (errors.length) fail(`console errors:\n${errors.join('\n')}`)
-  console.log(`smoke-x-generate: ok. one pink (${p0[0]}); sd-turbo hides guidance and negative, sd 1.5 shows both with 22 steps; one press loaded and made a picture; 2 runs with timings; restore put seed ${seed1} back; download png (measured)`)
+  // one panel: no tab strip, runs in view, more as a fold; the made from block names grommet
+  const panel = await page.evaluate(() => ({ tabs: document.querySelectorAll('.hb-rack [role=tab]').length, heads: [...document.querySelectorAll('.hb-rack .hb-panel-hd')].map((h) => h.textContent.trim()), folds: [...document.querySelectorAll('.hb-rack details > summary')].map((x) => x.textContent.trim()) }))
+  if (panel.tabs !== 0 || !panel.heads.includes('runs') || !panel.folds.some((f) => f.includes('more'))) fail(`panel: ${JSON.stringify(panel)}`)
+  const parts = await page.evaluate(() => { const b = document.querySelector('[data-app-parts]'); return b ? { original: b.textContent.includes('grommet'), libs: b.querySelectorAll('a[href*="npmjs"]').length } : null })
+  if (!parts || !parts.original || parts.libs < 2) fail(`made from block: ${JSON.stringify(parts)}`)
+  console.log(`smoke-x-generate: ok. one pink (${p0[0]}); sd-turbo hides guidance and negative, sd 1.5 shows both with 22 steps; one press loaded and made a picture; 2 runs with timings; restore put seed ${seed1} back; download png; one panel with runs and a more fold; the made from block (measured)`)
 } finally {
   await chrome.close()
   server.close?.()

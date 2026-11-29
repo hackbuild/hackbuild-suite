@@ -7,7 +7,8 @@
 // puts the picture, prompt and seed back. SD-Turbo, SD 1.5 and SDXL-Turbo
 // come from @hackbuild/imagegen through the shared model pick.
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
-import { HbButton, HbField, HbFormFrame, HbHistoryStrip, HbInput, HbKv, HbLicence, HbSeed, HbSelect, HbSlider, HbTextarea, type HbHistoryItem } from '@virgilvox/hackbuild-ui'
+import { HbButton, HbField, HbFold, HbFormFrame, HbHistoryStrip, HbInput, HbKv, HbLicence, HbSeed, HbSelect, HbSlider, HbTextarea, type HbHistoryItem } from '@virgilvox/hackbuild-ui'
+import AppParts from '../../docs/AppParts.vue'
 import { saveFile } from '@virgilvox/hackbuild-ui/vanilla'
 import { probe } from '@hackbuild/ai-env'
 import { openWeightStore, type WeightStore } from '@hackbuild/weights'
@@ -146,11 +147,8 @@ async function clearStored() {
 }
 
 const tab = ref('make')
-const TABS = [
-  { id: 'make', label: 'make' },
-  { id: 'runs', label: 'runs' },
-  { id: 'more', label: 'more' },
-]
+// one panel (docs plan): the form, then the runs, then more as a fold
+const TABS = [{ id: 'make', label: 'make' }]
 
 // keys: ctrl enter generates from anywhere; esc stops a run
 function onKey(e: KeyboardEvent) {
@@ -215,11 +213,10 @@ onBeforeUnmount(() => {
       <HbButton v-if="busy" class="xg-desk" @click="stop?.abort()">stop</HbButton>
       <p v-if="note && !failed" class="hb-note" role="status">{{ note }}</p>
       <HbKv v-if="current" label="took" :value="`${current.ms.total} ms`" />
-    </template>
-    <template #tab-runs>
+      <h3 class="hb-panel-hd">runs</h3>
       <HbHistoryStrip :items="history" :current="current?.id ?? null" removable empty="runs appear here. a press puts the picture, prompt and seed back." @restore="restore" @remove="removeRun" />
-    </template>
-    <template #tab-more>
+      <HbFold summary="more" persist-key="x-generate-more">
+        <div class="xg-more">
       <HbSeed v-model="seed" v-model:locked="locked" label="seed: the same seed and prompt make the same picture" />
       <HbField label="load this model from another hugging face repo" for="xg-repo">
         <HbInput id="xg-repo" v-model="repo" :placeholder="rec.source?.repo ?? 'owner/name'" @keydown.enter="useRepo" />
@@ -228,6 +225,11 @@ onBeforeUnmount(() => {
       <HbButton v-if="row?.state === 'stored' || row?.state === 'loaded'" @click="clearStored">clear the stored {{ rec.label ?? rec.id }} weights</HbButton>
       <HbLicence v-for="r in RECORDS" :key="r.id" quiet :licence="r.licence" :commercial="r.commercial ?? null" :what="r.label ?? r.id" />
       <p class="hb-note">no safety checker runs on any of these. you are responsible for what you make. read each licence before commercial use. needs webgpu and several gb of video memory, sdxl-turbo most of all.</p>
+        </div>
+      </HbFold>
+    </template>
+    <template #detail>
+      <AppParts app="generate" />
     </template>
   </HbFormFrame>
 </template>
@@ -242,5 +244,6 @@ onBeforeUnmount(() => {
 .xg-phone { display: none; }
 @media (max-width: 900px) { .xg-phone { display: inline-flex; } .xg-desk { display: none; } }
 .xg-busy { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 12px; font-family: var(--hb-utility, monospace); background: var(--hb-ink, #1a1a1a); color: var(--hb-paper, #fffdf7); }
+.xg-more { display: grid; gap: var(--hb-s-3, 12px); }
 .xg-busy.is-err { background: var(--hb-red, #c3251f); }
 </style>
