@@ -38,7 +38,7 @@ try {
   await page.click('.hb-gate-go')
   await page.waitForSelector('.hb-rack [role=tab]', { timeout: 8000 }).catch(() => fail('waking on rules did not open the rack'))
   const tabs = await page.$$eval('.hb-rack [role=tab]', (t) => t.map((x) => x.textContent.trim()))
-  if (tabs.join(' ') !== 'talk mind eyes memory setup') fail(`tabs: ${tabs.join(', ')}`)
+  if (tabs.join(' ') !== 'talk mind memory setup') fail(`tabs: ${tabs.join(', ')}`)
   await page.evaluate(() => [...document.querySelectorAll('.hb-rack button')].find((b) => b.textContent.trim() === 'find the coin').click())
   await page.waitForFunction(() => /walk_to|look_around/.test(document.body.textContent) || /goal find/.test(document.body.textContent), { timeout: 15000 }).catch(() => fail('the order ran no steps'))
   await page.type('.sx-x-compose input', 'pick up the ball')
@@ -56,7 +56,7 @@ try {
   const mapTitle = await page.$$eval('.hb-inset-title', (t) => t.map((x) => x.textContent))
   if (!mapTitle.includes('map')) fail(`no map inset title: ${mapTitle.join(', ')}`)
   const mind = await page.$eval('.hb-rack-pane:not([hidden])', (p) => p.textContent)
-  for (const w of ['last plan', 'rules', 'mutters']) if (!mind.includes(w)) fail(`mind tab lacks ${w}`)
+  for (const w of ['last plan', 'rules', 'mutters', 'in view', 'how he decides']) if (!mind.includes(w)) fail(`mind tab lacks ${w}`)
   if (!(await page.$('.sx-x-compose button[aria-label]'))) fail('talk has no mic')
 
   // memory takes a rule
@@ -67,7 +67,11 @@ try {
   const mem = await page.$eval('.hb-rack-pane:not([hidden])', (p) => p.textContent)
   for (const w of ['rules', 'consolidate', 'bake into a file']) if (!mem.includes(w)) fail(`memory tab lacks ${w}`)
   await tab('setup')
-  if (!/voice clone/.test(await page.$eval('.hb-rack-pane:not([hidden])', (p) => p.textContent))) fail('setup has no voice clone')
+  const setup = await page.$eval('.hb-rack-pane:not([hidden])', (p) => p.textContent)
+  for (const w of ['voice clone', 'eyes', 'depth from', 'body', 'new random room']) if (!setup.includes(w)) fail(`setup lacks ${w}`)
+  // the detail fold names arbor and links every part to its page
+  const parts = await page.evaluate(() => { const b = document.querySelector('[data-app-parts]'); return b ? { original: b.textContent.includes('arbor'), links: b.querySelectorAll('a[href*="/parts/"]').length } : null })
+  if (!parts || !parts.original || parts.links < 8) fail(`made from block: ${JSON.stringify(parts)}`)
 
   // a preset wakes with its stand ins; the brain decides in json
   await open(2)

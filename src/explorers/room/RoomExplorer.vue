@@ -20,7 +20,8 @@ import type { Engine } from '@hackbuild/speak'
 import { MEMORY_WASM_BASE64 } from '@hackbuild/memory/inline'
 import { characterStage, type CharacterStageHandle, type Speech, type Verb } from '@hackbuild/motion-views/vanilla'
 import { AvatarDrop } from '@hackbuild/motion-views/vue'
-import { HbMicButton, HbRack, HbRackLog, HbSelect, HbSlider, HbToggleRow, type HbLogLine } from '@virgilvox/hackbuild-ui'
+import { HbFold, HbMicButton, HbRack, HbRackLog, HbSelect, HbSlider, HbToggleRow, type HbLogLine } from '@virgilvox/hackbuild-ui'
+import AppParts from '../../docs/AppParts.vue'
 import { chipPick } from '../../shell/chip'
 import { cloneOwnVoice, HUMAN_CLIPS, HUMAN_GLB } from '../../shell/dog'
 import { World, HALF } from './world'
@@ -28,7 +29,9 @@ import { ACT_ORDER, MODES, MUTTER_EVERY, ORDERS, REFLECT_GAP, REFLECT_PLANS, SOU
 
 const STUB = new URLSearchParams(location.search).has('stub')
 const hooks: { env?: Env; loaderFor?: (job: Job) => Loader } = {}
-const TABS = [{ id: 'talk', label: 'talk' }, { id: 'mind', label: 'mind' }, { id: 'eyes', label: 'eyes' }, { id: 'memory', label: 'memory' }, { id: 'setup', label: 'setup' }]
+// four tabs (docs plan): what he perceives joins his mind; how the eyes
+// work is a fold of setup
+const TABS = [{ id: 'talk', label: 'talk' }, { id: 'mind', label: 'mind' }, { id: 'memory', label: 'memory' }, { id: 'setup', label: 'setup' }]
 const JOBS: Job[] = ['chat', 'vision', 'detect', 'depth', 'voice', 'embed']
 
 // presets as mortise had them, by catalogue id; an id the catalogue lacks is left out
@@ -552,29 +555,22 @@ onBeforeUnmount(() => {
             <PlanLog :state="plan" :steps="false" />
             <h3 class="hb-panel-hd">steps</h3>
             <StepLog :steps="plan.steps" />
-            <HbToggleRow v-model="mutters" label="mutters" description="thoughts of his own between orders, with a brain loaded" />
-            <label class="hb-field"><span class="hb-label">who decides</span><HbSelect v-model="settings.mode" :options="MODES" /></label>
-            <HbSlider v-model="settings.steps" label="max steps per order" :min="1" :max="14" :step="1" />
-            <HbSlider v-model="settings.budget" label="context" :min="2048" :max="12288" :step="1024" unit=" tokens" />
-            <HbToggleRow v-model="settings.cache" label="reuse plans" description="an order heard before runs its old plan" />
-            <label class="hb-field"><span class="hb-label">extra soul</span><textarea v-model="settings.soul" class="hb-input" rows="2" placeholder="a line about who he is" /></label>
-            <p class="sx-x-row"><button v-if="order.trim() || log.length" type="button" class="hb-btn" @click="run(order || 'look around', 'heard', true)">step once</button></p>
-          </section>
-        </template>
-        <template #eyes>
-          <section class="sx-x-pad">
             <h3 class="hb-panel-hd">in view</h3>
             <ul v-if="inView.length" class="hb-list"><li v-for="l in inView" :key="l">{{ l }}</li></ul>
             <p v-else class="hb-note">nothing he knows is in front of him.</p>
             <h3 class="hb-panel-hd">seen earlier</h3>
             <ul v-if="earlier.length" class="hb-list"><li v-for="l in earlier" :key="l">{{ l }}</li></ul>
             <p v-else class="hb-note">nothing yet.</p>
-            <label class="hb-field"><span class="hb-label">depth from</span><HbSelect v-model="settings.depthFrom" :options="[{ value: 'scene', label: 'the scene, no model' }, { value: 'model', label: 'the depth model' }]" /></label>
-            <label class="hb-field"><span class="hb-label">depth goes to the mind as</span><HbSelect v-model="settings.feed" :options="[{ value: 'clear', label: 'three clearances' }, { value: 'grid', label: 'an 8 by 5 grid' }]" /></label>
-            <HbToggleRow v-model="settings.captions" label="describe the scene on a timer" description="needs an eyes model" />
-            <HbSlider v-if="settings.captions" v-model="settings.every" label="every" :min="5" :max="120" :step="5" unit=" s" />
-            <label class="hb-field"><span class="hb-label">what the eyes are asked</span><textarea v-model="settings.prompt" class="hb-input" rows="2" /></label>
-            <p class="sx-x-row"><button type="button" class="hb-btn" @click="glance">glance now</button></p>
+            <HbFold summary="how he decides" persist-key="x-room-decide">
+              <div class="sx-x-pad">
+                <label class="hb-field"><span class="hb-label">who decides</span><HbSelect v-model="settings.mode" :options="MODES" /></label>
+                <HbToggleRow v-model="settings.cache" label="reuse plans" description="an order heard before runs its old plan" />
+                <label class="hb-field"><span class="hb-label">extra soul</span><textarea v-model="settings.soul" class="hb-input" rows="2" placeholder="a line about who he is" /></label>
+                <HbToggleRow v-model="mutters" label="mutters" description="thoughts of his own between orders, with a brain loaded" />
+                <HbSlider v-model="settings.steps" label="max steps per order" :min="1" :max="14" :step="1" />
+                <HbSlider v-model="settings.budget" label="context" :min="2048" :max="12288" :step="1024" unit=" tokens" />
+              </div>
+            </HbFold>
           </section>
         </template>
         <template #memory>
@@ -590,17 +586,33 @@ onBeforeUnmount(() => {
         <template #setup>
           <section class="sx-x-pad">
             <ModelJobs v-if="jobs" :jobs="jobs" :go="false" />
-            <h3 class="hb-panel-hd">body</h3>
-            <AvatarDrop :options="{ label: 'load a body file', hint: 'drop a vrm, glb, gltf or fbx' }" @use="useBody" />
-            <p class="sx-x-row"><button v-if="bodyLoaded" type="button" class="hb-btn" @click="stage?.showPlaceholder()">back to the mannequin</button><button v-else-if="!STUB" type="button" class="hb-btn" @click="wearOwn">his own body</button></p>
-            <p class="hb-note">{{ bodyName }}</p>
-            <h3 class="hb-panel-hd">voice clone</h3>
-            <VoiceClone :speaker="voice" :can="canCloneNow" />
-            <h3 class="hb-panel-hd">room</h3>
-            <p class="sx-x-row"><button type="button" class="hb-btn" @click="newRoom">new random room</button><button type="button" class="hb-btn" @click="forgetRoom">forget this room</button></p>
+            <HbFold summary="eyes" persist-key="x-room-eyes">
+              <div class="sx-x-pad">
+                <label class="hb-field"><span class="hb-label">depth from</span><HbSelect v-model="settings.depthFrom" :options="[{ value: 'scene', label: 'the scene, no model' }, { value: 'model', label: 'the depth model' }]" /></label>
+                <label class="hb-field"><span class="hb-label">depth goes to the mind as</span><HbSelect v-model="settings.feed" :options="[{ value: 'clear', label: 'three clearances' }, { value: 'grid', label: 'an 8 by 5 grid' }]" /></label>
+                <HbToggleRow v-model="settings.captions" label="describe the scene on a timer" description="needs an eyes model" />
+                <HbSlider v-if="settings.captions" v-model="settings.every" label="every" :min="5" :max="120" :step="5" unit=" s" />
+                <label class="hb-field"><span class="hb-label">what the eyes are asked</span><textarea v-model="settings.prompt" class="hb-input" rows="2" /></label>
+                <p class="sx-x-row"><button type="button" class="hb-btn" @click="glance">glance now</button></p>
+              </div>
+            </HbFold>
+            <HbFold summary="body" persist-key="x-room-body">
+              <div class="sx-x-pad">
+                <AvatarDrop :options="{ label: 'load a body file', hint: 'drop a vrm, glb, gltf or fbx' }" @use="useBody" />
+                <p class="sx-x-row"><button v-if="bodyLoaded" type="button" class="hb-btn" @click="stage?.showPlaceholder()">back to the mannequin</button><button v-else-if="!STUB" type="button" class="hb-btn" @click="wearOwn">his own body</button></p>
+                <p class="hb-note">{{ bodyName }}</p>
+              </div>
+            </HbFold>
+            <HbFold summary="voice clone" persist-key="x-room-voice">
+              <VoiceClone :speaker="voice" :can="canCloneNow" />
+            </HbFold>
+            <HbFold summary="room" persist-key="x-room-room">
+              <p class="sx-x-row"><button type="button" class="hb-btn" @click="newRoom">new random room</button><button type="button" class="hb-btn" @click="forgetRoom">forget this room</button></p>
+            </HbFold>
           </section>
         </template>
         <template #detail>
+          <AppParts app="room" />
           <p class="hb-note">session cost: {{ cost || 'nothing run yet' }}</p>
           <details><summary>last system prompt</summary><pre class="sx-x-pre">{{ lastPrompt }}</pre></details>
           <p class="hb-note">clips for a dropped body and a remote endpoint as the brain come from the model list's own model form; walk clips are not in the libraries yet.</p>
