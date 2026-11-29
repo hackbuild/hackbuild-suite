@@ -18,7 +18,7 @@ if (!existsSync(file)) throw new Error(`no single build at ${file}: run npm run 
 const kebab = (n) => n.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
 // the pages, read from the registry source: id and views
 const reg = readFileSync('src/docs/registry.ts', 'utf8')
-const all = [...reg.matchAll(/\{ id: '([\w-]+)', title: '[^']+', cap: '\w+', line: '[^']*', views: \[([^\]]+)\] \}/g)]
+const all = [...reg.matchAll(/\{ id: '([\w-]+)', title: '[^']+', cap: '\w+', line: '[^']*', views: \[([^\]]+)\][^\n]*\},?$/gm)]
   .map((m) => ({ id: m[1], views: [...m[2].matchAll(/'(\w+)'/g)].map((x) => x[1]) }))
   .filter((p) => existsSync(`src/docs/parts/${p.id}/${kebab(p.views[0])}.ts`))
 const named = argv.filter((a, i) => !a.startsWith('--') && argv[i - 1] !== '--file')
