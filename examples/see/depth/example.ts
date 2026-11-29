@@ -11,6 +11,7 @@ import { meshTurntable } from "@hackbuild/motion-views/vanilla";
 import { depthToRgba } from "@hackbuild/vision";
 import { layout } from "@virgilvox/hackbuild-ui/vanilla";
 import * as THREE from "three";
+import PHOTO from "../../samples/street.jpg";
 
 /** Stand ins a test may pass for this machine and the network. A page passes nothing. */
 export interface Hooks {
@@ -20,7 +21,6 @@ export interface Hooks {
 type Depth = { width: number; height: number; data: Float32Array };
 
 // a cc0 photo (examples/samples/CREDITS.md)
-const PHOTO = new URL("../../samples/street.jpg", import.meta.url).href;
 const ICON = (d: string) => `<svg class="hb-icon is-stroke" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${d}</svg>`;
 
 // the sample: lower rows nearer, upper rows farther; no model reads the photo

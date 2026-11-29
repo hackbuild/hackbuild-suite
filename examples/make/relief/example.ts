@@ -11,6 +11,7 @@ import { DEPTH_MESH_WASM_BASE64 } from "@hackbuild/depth-mesh/inline";
 import { meshTurntable } from "@hackbuild/motion-views/vanilla";
 import { layout, polygonFill } from "@virgilvox/hackbuild-ui/vanilla";
 import * as THREE from "three";
+import PHOTO from "../../samples/dog.jpg";
 
 /** Stand ins a test may pass for this machine and the network. A page passes nothing. */
 export interface Hooks {
@@ -20,7 +21,6 @@ export interface Hooks {
 type Depth = (image: unknown) => Promise<{ width: number; height: number; data: Float32Array }>;
 
 // a cc0 photo (examples/samples/CREDITS.md), 800 by 533, and the dog in it, outlined by hand
-const PHOTO = new URL("../../samples/dog.jpg", import.meta.url).href;
 const DOG = [
   [315, 112], [333, 79], [367, 71], [392, 79], [433, 58], [467, 67], [479, 83], [500, 138], [529, 146], [527, 171], [508, 188], [470, 203],
   [500, 167], [550, 162], [588, 208], [612, 238], [588, 250], [588, 275], [521, 279], [467, 342], [442, 392], [333, 467], [288, 482], [250, 479],

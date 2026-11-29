@@ -1,8 +1,8 @@
 // mask tools: the tool rail of a studio: point, brush, eraser, wand,
 // lasso, polygon, shapes and flood. It sits by the studio it drives.
 import { mountMaskStudio, mountMaskTools } from "@hackbuild/ai-views/elements";
+import { DOG as PHOTO } from "../../samples"; // a cc0 photo; any picture URL works
 
-const PHOTO = new URL("../../../../examples/samples/dog.jpg", import.meta.url).href;
 
 export default function mount(host: HTMLElement) {
   // the rail over the studio

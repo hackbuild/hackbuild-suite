@@ -1,8 +1,8 @@
 // mask verbs: undo, redo and zoom for a studio, in a row over the
 // studio it drives.
 import { mountMaskStudio, mountMaskVerbs } from "@hackbuild/ai-views/elements";
+import { DOG as PHOTO } from "../../samples"; // a cc0 photo; any picture URL works
 
-const PHOTO = new URL("../../../../examples/samples/dog.jpg", import.meta.url).href;
 
 export default function mount(host: HTMLElement) {
   // the verb row over the studio

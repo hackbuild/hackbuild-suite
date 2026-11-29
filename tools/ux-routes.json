@@ -249,5 +249,35 @@
   },
   "?stub#/parts/eye-inset": {
     "layout": "doc"
+  },
+  "?stub#/parts/memory-pane": {
+    "layout": "doc"
+  },
+  "?stub#/parts/memory-inspector": {
+    "layout": "doc"
+  },
+  "?stub#/parts/drives-bars": {
+    "layout": "doc"
+  },
+  "?stub#/parts/associations-table": {
+    "layout": "doc"
+  },
+  "?stub#/parts/plan-log": {
+    "layout": "doc"
+  },
+  "?stub#/parts/map-inset": {
+    "layout": "doc"
+  },
+  "?stub#/parts/yard": {
+    "layout": "doc"
+  },
+  "?stub#/parts/character-stage": {
+    "layout": "doc"
+  },
+  "?stub#/parts/avatar-drop": {
+    "layout": "doc"
+  },
+  "?stub#/parts/clip-strip": {
+    "layout": "doc"
   }
 }

@@ -6,6 +6,7 @@ import { probe, type Env } from "@hackbuild/ai-env";
 import { boxWords, jobLoader, labelColour, useModelPick, type FrameBox, type Job, type Loader } from "@hackbuild/ai-views";
 import { define, mountCameraFeed, type FrameView, type ModelSelectElement } from "@hackbuild/ai-views/elements";
 import { INSTANCE_COLOURS, layout } from "@virgilvox/hackbuild-ui/vanilla";
+import PHOTO from "../../samples/cat.jpg";
 
 /** Stand ins a test may pass for this machine and the network. A page passes nothing. */
 export interface Hooks {
@@ -15,7 +16,6 @@ export interface Hooks {
 type Detect = (image: unknown) => Promise<FrameBox[]>;
 
 // a cc0 photo (examples/samples/CREDITS.md), and what a detector finds in it, written by hand
-const PHOTO = new URL("../../samples/cat.jpg", import.meta.url).href;
 const SAMPLE: FrameBox[] = [{ label: "cat", score: 0.93, x: 208, y: 268, w: 326, h: 308 }];
 const ICON = (d: string) => `<svg class="hb-icon is-stroke" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${d}</svg>`;
 

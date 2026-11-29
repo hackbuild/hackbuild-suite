@@ -20,4 +20,4 @@ function stubLoader(_job: Job): Loader {
     })
 }
 
-export const docsHooks = (): Hooks => ({ env: FIXTURE_ENV, loaderFor: stubLoader })
+export const docsHooks = (): Hooks & { offline: true } => ({ env: FIXTURE_ENV, loaderFor: stubLoader, offline: true })

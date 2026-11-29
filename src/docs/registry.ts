@@ -51,7 +51,7 @@ export const PAGES: PartPage[] = [
   { id: 'camera-feed', title: 'camera feed', cap: 'see', line: 'open the camera and hand its frames on.', views: ['CameraFeed'] },
   { id: 'mask-studio', title: 'mask studio', cap: 'see', line: 'cut things out of a picture by pointing at them.', views: ['MaskStudio', 'MaskTools', 'MaskVerbs', 'MaskRack'], frame: { MaskStudio: 460, MaskTools: 460, MaskVerbs: 460, MaskRack: 600 } },
   { id: 'eye-inset', title: 'eye inset', cap: 'see', line: 'a small card of what an agent sees.', views: ['EyeInset'] },
-  { id: 'character-stage', title: 'character stage', cap: 'move', line: 'a body on a lit stage with verbs under it.', views: ['CharacterStage'] },
+  { id: 'character-stage', title: 'character stage', cap: 'move', line: 'a body on a lit stage with verbs under it.', views: ['CharacterStage'], frame: { CharacterStage: 540 } },
   { id: 'avatar-drop', title: 'avatar drop', cap: 'move', line: 'drop a vrm, glb or fbx and check its rig.', views: ['AvatarDrop'] },
   { id: 'clip-strip', title: 'clip strip', cap: 'move', line: 'stills of clips to pick from, and one play button.', views: ['ClipStrip'] },
   { id: 'memory-pane', title: 'memory pane', cap: 'think', line: 'what a character remembers, to read, edit and forget.', views: ['MemoryPane', 'SourcesDrop'] },
@@ -60,7 +60,7 @@ export const PAGES: PartPage[] = [
   { id: 'associations-table', title: 'associations table', cap: 'think', line: 'what an agent has learned goes with what.', views: ['AssociationsTable'] },
   { id: 'plan-log', title: 'plan log', cap: 'think', line: 'the last plan, its goals and every tool call.', views: ['PlanLog', 'StepLog'] },
   { id: 'map-inset', title: 'map inset', cap: 'think', line: 'a small map of where an agent is.', views: ['MapInset'] },
-  { id: 'yard', title: 'yard', cap: 'think', line: 'the dog simulator as one view.', views: ['Yard'] },
+  { id: 'yard', title: 'yard', cap: 'think', line: 'the dog simulator as one view.', views: ['Yard'], frame: { Yard: 560 } },
 ]
 
 /** What a demo file hands back. */

@@ -2,9 +2,8 @@
 // scaled with the picture at any size. The boxes here are written by hand
 // in image pixels; a detector's results go in the same way.
 import { mountFrameView } from "@hackbuild/ai-views/elements";
+import { CAT as PHOTO } from "../../samples"; // a cc0 photo; any picture URL works
 
-// a cc0 photo (examples/samples/CREDITS.md)
-const PHOTO = new URL("../../../../examples/samples/cat.jpg", import.meta.url).href;
 
 export default function mount(host: HTMLElement) {
   const view = mountFrameView(host, { empty: "no frame yet." });

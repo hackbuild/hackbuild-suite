@@ -6,6 +6,7 @@ import { probe, type Env } from "@hackbuild/ai-env";
 import { jobLoader, useModelPick, type Job, type Loader } from "@hackbuild/ai-views";
 import { define, type FrameView, type ModelSelectElement } from "@hackbuild/ai-views/elements";
 import { layout } from "@virgilvox/hackbuild-ui/vanilla";
+import PHOTO from "../../samples/cat.jpg";
 
 /** Stand ins a test may pass for this machine and the network. A page passes nothing. */
 export interface Hooks {
@@ -15,7 +16,6 @@ export interface Hooks {
 type Ask = (image: unknown, question?: string) => Promise<string>;
 
 // a cc0 photo (examples/samples/CREDITS.md), and an answer about it, written by hand
-const PHOTO = new URL("../../samples/cat.jpg", import.meta.url).href;
 const SAMPLE = "an orange cat lies on a stone wall beside a garden path and looks at you.";
 const ICON = (d: string) => `<svg class="hb-icon is-stroke" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${d}</svg>`;
 const READY: Record<string, string> = {
