@@ -51,7 +51,12 @@ try {
   })
   await page.waitForSelector('.hb-lay-verbs [data-undo]', { timeout: 3000 }).catch(() => fail('no undo after an edit'))
 
-  for (const t of ['model', 'sound']) await page.evaluate((name) => [...document.querySelectorAll('.hb-rack [role=tab]')].find((x) => x.textContent.trim() === name).click(), t)
+  // one panel: no tab strip, the queue first, sound, language and repo, and the log as folds
+  const panel = await page.evaluate(() => ({ tabs: document.querySelectorAll('.hb-rack [role=tab]').length, folds: [...document.querySelectorAll('.hb-rack details > summary')].map((x) => x.textContent.trim()), selects: document.querySelectorAll('.hb-rack .hb-modelselect, .hb-rack [class*=modelpick]').length }))
+  if (panel.tabs !== 0) fail(`${panel.tabs} rack tabs, one panel wanted`)
+  for (const f of ['sound', 'language and repo', 'log']) if (!panel.folds.some((t) => t.includes(f))) fail(`no ${f} fold: ${panel.folds.join(', ')}`)
+  const parts = await page.evaluate(() => { const b = document.querySelector('[data-app-parts]'); return b ? { original: b.textContent.includes('scribe'), links: b.querySelectorAll('a[href*="/parts/"]').length } : null })
+  if (!parts || !parts.original || parts.links < 4) fail(`made from block: ${JSON.stringify(parts)}`)
   const rack = await page.evaluate(() => ({
     sliders: document.querySelectorAll('.xt-cap input[type=range]').length,
     checks: document.querySelectorAll('.xt-cap input[type=checkbox]').length,
@@ -60,7 +65,7 @@ try {
   }))
   if (rack.sliders !== 4 || rack.checks !== 4 || rack.selects !== 2 || !rack.repo) fail(`rack: ${JSON.stringify(rack)}`)
   if (errors.length) fail(`page errors: ${errors.join(' | ')}`)
-  console.log(`smoke-x-transcribe: ok. one pink in the empty state, a folder button, 2 channels with levels, 3 lines edited with undo, exports ${done.exports.join(', ')}, a zip of ${done.zip.files} files with a manifest, capture with 4 sliders, 2 selects and 4 checks, a hub repo check (measured, ?stub, no weights)`)
+  console.log(`smoke-x-transcribe: ok. one pink in the empty state, a folder button, 2 channels with levels, 3 lines edited with undo, exports ${done.exports.join(', ')}, a zip of ${done.zip.files} files with a manifest, one panel with sound, language and repo, and log folds, the made from block, capture with 4 sliders, 2 selects and 4 checks, a hub repo check (measured, ?stub, no weights)`)
 } finally {
   await chrome.close()
   server.close()

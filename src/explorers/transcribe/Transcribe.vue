@@ -5,7 +5,8 @@
 // this tab; the rack holds the channels with their levels, the engine, the
 // capture front end and the log.
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { HbButton, HbCheckbox, HbDropFirst, HbInput, HbLevelRail, HbRackLog, HbSelect, HbSlider } from '@virgilvox/hackbuild-ui'
+import { HbButton, HbCheckbox, HbDropFirst, HbFold, HbInput, HbLevelRail, HbRackLog, HbSelect, HbSlider } from '@virgilvox/hackbuild-ui'
+import AppParts from '../../docs/AppParts.vue'
 import type { RackLogLine } from '@virgilvox/hackbuild-ui/vanilla'
 import { probe } from '@hackbuild/ai-env'
 import { languagesFor } from '@hackbuild/transcribe'
@@ -87,13 +88,9 @@ let drop: TranscribeDropHandle | null = null
 const setDrop = (d: TranscribeDropHandle) => (drop = d)
 
 const tab = ref('files')
-const TABS = [
-  { id: 'files', label: 'files' },
-  { id: 'engine', label: 'model' },
-  { id: 'capture', label: 'sound' },
-  { id: 'log', label: 'log' },
-]
-watch(empty, (e) => { if (!e) tab.value = 'files' })
+// one panel (docs plan): the model line and the queue; sound, language and
+// the log fold under it. scribe's sound controls all stay, folded.
+const TABS = [{ id: 'files', label: 'files' }]
 
 /** A second of quiet as a wav, for the gate's run through the queue. */
 function quietWav(name: string): Blob & { name: string } {
@@ -144,41 +141,41 @@ onBeforeUnmount(() => {
       <TranscribeQueue :queue="queue" />
       <HbLevelRail v-if="picked?.rail" :env="picked.rail.db" :vad="picked.rail.kept" :noise-db="picked.stats?.noiseDb ?? null" :thr-db="picked.stats?.thrDb ?? null" :segments="picked.segments" :duration="picked.duration ?? picked.stats?.dur ?? 1" />
       <p v-if="empty" class="hb-note">each file you drop shows here with its progress.</p>
-    </template>
-    <template #tab-engine>
-      <ModelSelect :pick="pick" />
-      <label class="hb-field"><span class="hb-label">language</span>
-        <HbSelect v-model="langValue" :options="lang.options.map((l) => ({ value: l.code, label: l.name }))" :disabled="lang.locked" aria-label="language" />
-      </label>
-      <p v-if="lang.reason" class="hb-note">{{ lang.reason }}</p>
-      <form class="xt-repo" @submit.prevent="checkRepo">
-        <HbInput v-model="repo" placeholder="hub repo, owner/name" aria-label="hub repo id" />
-        <HbButton type="submit">check</HbButton>
-      </form>
-      <p v-if="repoNote" class="hb-note" role="status">{{ repoNote }}</p>
-    </template>
-    <template #tab-capture>
-      <section class="xt-cap">
-        <HbSlider v-model="targetDb" label="target speech level" :min="-40" :max="-6" :step="1" unit=" dbfs" />
-        <HbSlider v-model="maxGainDb" label="max lift" :min="0" :max="60" :step="1" unit=" db" />
-        <label class="hb-field"><span class="hb-label">denoise</span>
-          <HbSelect v-model="denoise" :options="[{ value: '0', label: 'off' }, { value: '1', label: 'light' }, { value: '2', label: 'medium' }, { value: '3', label: 'strong' }]" aria-label="denoise" />
+      <HbFold summary="sound" persist-key="x-transcribe-sound">
+        <section class="xt-cap">
+          <HbSlider v-model="targetDb" label="target speech level" :min="-40" :max="-6" :step="1" unit=" dbfs" />
+          <HbSlider v-model="maxGainDb" label="max lift" :min="0" :max="60" :step="1" unit=" db" />
+          <label class="hb-field"><span class="hb-label">denoise</span>
+            <HbSelect v-model="denoise" :options="[{ value: '0', label: 'off' }, { value: '1', label: 'light' }, { value: '2', label: 'medium' }, { value: '3', label: 'strong' }]" aria-label="denoise" />
+          </label>
+          <HbSlider v-model="vadMargin" label="gate margin above noise floor" :min="0" :max="20" :step="1" unit=" db" />
+          <HbSlider v-model="hp" label="rumble filter" :min="0" :max="200" :step="10" unit=" hz" />
+          <label class="hb-field"><span class="hb-label">channel</span>
+            <HbSelect v-model="channel" :options="[{ value: 'auto', label: 'auto, pick best' }, { value: 'mix', label: 'mix' }, { value: 'L', label: 'left' }, { value: 'R', label: 'right' }]" aria-label="channel" />
+          </label>
+          <HbCheckbox v-model="skipSilence">skip silence (faster)</HbCheckbox>
+          <HbCheckbox v-model="perReelAgc">re-level each segment</HbCheckbox>
+          <HbCheckbox v-model="halluc">suppress phantom text</HbCheckbox>
+          <HbCheckbox v-model="showDropped">show dropped lines</HbCheckbox>
+        </section>
+      </HbFold>
+      <HbFold summary="language and repo" persist-key="x-transcribe-lang">
+        <label class="hb-field"><span class="hb-label">language</span>
+          <HbSelect v-model="langValue" :options="lang.options.map((l) => ({ value: l.code, label: l.name }))" :disabled="lang.locked" aria-label="language" />
         </label>
-        <HbSlider v-model="vadMargin" label="gate margin above noise floor" :min="0" :max="20" :step="1" unit=" db" />
-        <HbSlider v-model="hp" label="rumble filter" :min="0" :max="200" :step="10" unit=" hz" />
-        <label class="hb-field"><span class="hb-label">channel</span>
-          <HbSelect v-model="channel" :options="[{ value: 'auto', label: 'auto, pick best' }, { value: 'mix', label: 'mix' }, { value: 'L', label: 'left' }, { value: 'R', label: 'right' }]" aria-label="channel" />
-        </label>
-        <HbCheckbox v-model="skipSilence">skip silence (faster)</HbCheckbox>
-        <HbCheckbox v-model="perReelAgc">re-level each segment</HbCheckbox>
-        <HbCheckbox v-model="halluc">suppress phantom text</HbCheckbox>
-        <HbCheckbox v-model="showDropped">show dropped lines</HbCheckbox>
-      </section>
-    </template>
-    <template #tab-log>
-      <HbRackLog :lines="lines" empty="nothing yet. a run, a load or a check writes here." label="transcribe log" />
+        <p v-if="lang.reason" class="hb-note">{{ lang.reason }}</p>
+        <form class="xt-repo" @submit.prevent="checkRepo">
+          <HbInput v-model="repo" placeholder="hub repo, owner/name" aria-label="hub repo id" />
+          <HbButton type="submit">check</HbButton>
+        </form>
+        <p v-if="repoNote" class="hb-note" role="status">{{ repoNote }}</p>
+      </HbFold>
+      <HbFold summary="log" persist-key="x-transcribe-log">
+        <HbRackLog :lines="lines" empty="nothing yet. a run, a load or a check writes here." label="transcribe log" />
+      </HbFold>
     </template>
     <template #detail>
+      <AppParts app="transcribe" />
       <p class="hb-note">the front end gates silence out and packs speech into reels of up to 26 s (computed), runs each reel through whisper, then maps the times back to the file. the zip carries txt, srt, vtt and json per file and a manifest with the levels and settings.</p>
     </template>
   </HbDropFirst>

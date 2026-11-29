@@ -63,7 +63,8 @@ export function judge(m, width, layout = 'stage-rack', cfg = {}) {
     const [lo, hi] = cfg.rackTabs ?? LIMITS.rackTabs // an original's own tab count may override (hackle has 7)
     const width = spread ? `${Math.min(...ws)} to ${Math.max(...ws)} px` : `${ws[0]} px`
     v.rack = {
-      pass: Math.abs(ws[0] - LIMITS.rack) <= 1 && spread <= 1 && m.rack.tabs >= lo && m.rack.tabs <= hi && m.rack.controls <= LIMITS.rackControls,
+      // one panel with no tabs is a thin page's rack (docs plan, ui 0.10.10)
+      pass: Math.abs(ws[0] - LIMITS.rack) <= 1 && spread <= 1 && (m.rack.tabs === 0 || (m.rack.tabs >= lo && m.rack.tabs <= hi)) && m.rack.controls <= LIMITS.rackControls,
       value: `${width}, ${m.rack.tabs} tabs, ${m.rack.controls} controls`,
     }
   }
