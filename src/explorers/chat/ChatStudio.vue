@@ -228,6 +228,7 @@ onBeforeUnmount(() => {
       <HbCheckbox v-model="autoSave">save a note from each exchange</HbCheckbox>
     </template>
     <template #tab-chats>
+      <AppParts app="chat" />
       <ModelSelect :pick="pick" variant="line" :go="false" />
       <ChatList :list="list" label="chats" />
       <SessionMenu :list="list" />
@@ -268,7 +269,6 @@ onBeforeUnmount(() => {
       </HbFold>
     </template>
     <template #detail>
-      <AppParts app="chat" />
       <p class="hb-note">memory: keyword and vector recall in a wasm core, kept in this browser's storage. sources are cut into parts and kept as documents, which cleanup never drops. the persona goes first, then memory, then notes, then rules; the last parts drop when a request runs out of room.</p>
     </template>
   </HbConversationLayout>

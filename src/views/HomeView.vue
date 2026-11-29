@@ -70,6 +70,7 @@ const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavio
               <RouterLink :to="partPath(p)" class="sx-pcard-name">{{ p.title }}</RouterLink>
               <p class="sx-pcard-line">{{ p.line }}</p>
               <p class="sx-pcard-links">
+                <RouterLink class="hb-link" :to="partPath(p)">page</RouterLink>
                 <a class="hb-link" :href="VIEWS[p.views[0]!]?.source" target="_blank" rel="noopener">code</a>
                 <a class="hb-link" :href="npmUrl(VIEWS[p.views[0]!]?.pkg ?? '')" target="_blank" rel="noopener">readme</a>
                 <span v-if="p.views.length > 1" class="sx-pcard-more">and {{ p.views.length - 1 }} more</span>

@@ -51,7 +51,24 @@
     "loaded",
     "failed"
    ],
-   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-model.ts"
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-model.ts",
+   "options": {
+    "name": "ModelSelectOptions",
+    "rows": [
+     {
+      "name": "variant",
+      "type": "\"line\" | \"chip\"",
+      "required": false,
+      "doc": "\"line\" (default): the one line and the pink load. \"chip\": the one model chip of the bar."
+     },
+     {
+      "name": "go",
+      "type": "boolean",
+      "required": false,
+      "doc": "Draw the pink load. Off on a gate, whose own button is the pink action."
+     }
+    ]
+   }
   },
   "ChatPane": {
    "pkg": "@hackbuild/ai-views",
@@ -87,7 +104,29 @@
     }
    ],
    "events": [],
-   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-chat.ts"
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-chat.ts",
+   "options": {
+    "name": "ChatPaneOptions",
+    "rows": [
+     {
+      "name": "name",
+      "type": "string",
+      "required": false,
+      "doc": "The reply's name in its head."
+     },
+     {
+      "name": "emptyName",
+      "type": "string",
+      "required": false,
+      "doc": "The empty state, in Permanent Marker."
+     },
+     {
+      "name": "emptyNote",
+      "type": "string",
+      "required": false
+     }
+    ]
+   }
   },
   "Composer": {
    "pkg": "@hackbuild/ai-views",
@@ -109,7 +148,22 @@
     }
    ],
    "events": [],
-   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-chat.ts"
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-chat.ts",
+   "options": {
+    "name": "ComposerOptions",
+    "rows": [
+     {
+      "name": "placeholder",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "label",
+      "type": "string",
+      "required": false
+     }
+    ]
+   }
   },
   "TranscribeDrop": {
    "pkg": "@hackbuild/ai-views",
@@ -169,7 +223,49 @@
     "sample",
     "drop"
    ],
-   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-transcribe.ts"
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-transcribe.ts",
+   "options": {
+    "name": "TranscribeDropOptions",
+    "rows": [
+     {
+      "name": "accept",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "title",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "note",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "pickLabel",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "folders",
+      "type": "boolean",
+      "required": false,
+      "doc": "A \"choose a folder\" button; a dropped folder is read whole either way."
+     },
+     {
+      "name": "sampleLabel",
+      "type": "string",
+      "required": false,
+      "doc": "A sample a person can try with no file; the page queues it."
+     },
+     {
+      "name": "onSample",
+      "type": "() => void",
+      "required": false
+     }
+    ]
+   }
   },
   "ExportMenu": {
    "pkg": "@hackbuild/ai-views",
@@ -245,8 +341,56 @@
      "doc": "Extra footer actions, as consolidate; `onAct` gets the id."
     }
    ],
-   "events": [],
-   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-talk.ts"
+   "events": [
+    "pane",
+    "change",
+    "act"
+   ],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-talk.ts",
+   "options": {
+    "name": "MemoryPaneOptions",
+    "rows": [
+     {
+      "name": "name",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "onChange",
+      "type": "() => void",
+      "required": false
+     },
+     {
+      "name": "by",
+      "type": "\"source\" | \"kind\"",
+      "required": false,
+      "doc": "The chip filter: by source (default) or by kind."
+     },
+     {
+      "name": "kinds",
+      "type": "Readonly<Record<string, string>>",
+      "required": false,
+      "doc": "Chip words for kinds, as { doc: \"imported\", lore: \"background\" }."
+     },
+     {
+      "name": "exportLabel",
+      "type": "string",
+      "required": false,
+      "doc": "The export button's words (default \"export\")."
+     },
+     {
+      "name": "acts",
+      "type": "readonly { id: string; label: string }[]",
+      "required": false,
+      "doc": "Extra footer actions, as consolidate; `onAct` gets the id."
+     },
+     {
+      "name": "onAct",
+      "type": "(id: string) => void",
+      "required": false
+     }
+    ]
+   }
   },
   "SourcesDrop": {
    "pkg": "@hackbuild/ai-views",
@@ -268,7 +412,23 @@
     }
    ],
    "events": [],
-   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-talk.ts"
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-talk.ts",
+   "options": {
+    "name": "SourcesDropOptions",
+    "rows": [
+     {
+      "name": "ingest",
+      "type": "(files: File[], o: { onFile: (e: { name: string; chunks: number; note?: string }) => void }) => Promise<{ files: number; chunks: number }>",
+      "required": true,
+      "doc": "@hackbuild/memory `ingest(mem, files, o)` bound to a store."
+     },
+     {
+      "name": "accept",
+      "type": "string",
+      "required": false
+     }
+    ]
+   }
   },
   "PersonaRack": {
    "pkg": "@hackbuild/ai-views",
@@ -380,7 +540,30 @@
     }
    ],
    "events": [],
-   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-transcribe.ts"
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-transcribe.ts",
+   "options": {
+    "name": "TranscriptViewOptions",
+    "rows": [
+     {
+      "name": "speakers",
+      "type": "boolean",
+      "required": false,
+      "doc": "Speaker fields beside each line. Off by default: they are inputs, and a subject keeps few controls."
+     },
+     {
+      "name": "onSeek",
+      "type": "(seconds: number) => void",
+      "required": false,
+      "doc": "Times as buttons that seek a player."
+     },
+     {
+      "name": "showDropped",
+      "type": "boolean",
+      "required": false,
+      "doc": "Show dropped lines in place."
+     }
+    ]
+   }
   },
   "MaskStudio": {
    "pkg": "@hackbuild/ai-views",
@@ -409,8 +592,54 @@
      "doc": "Show the model tools before their models load; using one emits `want` so the page loads it."
     }
    ],
-   "events": [],
-   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-mask.ts"
+   "events": [
+    "studio",
+    "sample",
+    "want"
+   ],
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-mask.ts",
+   "options": {
+    "name": "MaskStudioOptions",
+    "rows": [
+     {
+      "name": "models",
+      "type": "MaskModels",
+      "required": false
+     },
+     {
+      "name": "title",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "note",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "sampleLabel",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "onSample",
+      "type": "() => void",
+      "required": false
+     },
+     {
+      "name": "name",
+      "type": "string",
+      "required": false,
+      "doc": "Name of exported files, without extension."
+     },
+     {
+      "name": "onWant",
+      "type": "(kind: \"segment\" | \"everything\") => void",
+      "required": false,
+      "doc": "A tool needs a model the studio does not have yet: the page loads it and calls setModels. With this set, the point tool shows before its model loads."
+     }
+    ]
+   }
   },
   "MaskTools": {
    "pkg": "@hackbuild/ai-views",
@@ -605,7 +834,28 @@
    "events": [
     "view"
    ],
-   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-frame.ts"
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-frame.ts",
+   "options": {
+    "name": "FrameViewOptions",
+    "rows": [
+     {
+      "name": "empty",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "mirror",
+      "type": "boolean",
+      "required": false
+     },
+     {
+      "name": "palette",
+      "type": "readonly string[]",
+      "required": false,
+      "doc": "Ink of the drawn boxes' word strip; default the paper token."
+     }
+    ]
+   }
   },
   "CameraFeed": {
    "pkg": "@hackbuild/ai-views",
@@ -624,7 +874,34 @@
     "feed",
     "frame"
    ],
-   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-frame.ts"
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-frame.ts",
+   "options": {
+    "name": "CameraFeedOptions",
+    "rows": [
+     {
+      "name": "fps",
+      "type": "number",
+      "required": false,
+      "doc": "Called with the video this many times a second while live. Default 4."
+     },
+     {
+      "name": "onFrame",
+      "type": "(video: HTMLVideoElement) => void | Promise<void>",
+      "required": false
+     },
+     {
+      "name": "facingMode",
+      "type": "\"user\" | \"environment\"",
+      "required": false
+     },
+     {
+      "name": "tile",
+      "type": "boolean",
+      "required": false,
+      "doc": "Draw the video in a tile of its own; off when a FrameView shows it."
+     }
+    ]
+   }
   },
   "CharacterStage": {
    "pkg": "@hackbuild/motion-views",
@@ -679,7 +956,65 @@
     "verb",
     "framing"
    ],
-   "source": "https://github.com/hackbuild/hackbuild-motion/blob/main/packages/motion-views/src/character-stage.ts"
+   "source": "https://github.com/hackbuild/hackbuild-motion/blob/main/packages/motion-views/src/character-stage.ts",
+   "options": {
+    "name": "CharacterStageOptions",
+    "rows": [
+     {
+      "name": "name",
+      "type": "string",
+      "required": false,
+      "doc": "The name on the corner plate. Default the body's name."
+     },
+     {
+      "name": "src",
+      "type": "string",
+      "required": false,
+      "doc": "A model URL to show; the placeholder body shows until it loads, and without one."
+     },
+     {
+      "name": "verbs",
+      "type": "readonly Verb[]",
+      "required": false
+     },
+     {
+      "name": "framing",
+      "type": "Framing",
+      "required": false,
+      "doc": "Bust frames from the knees to just over the head; full shows the whole body. Default bust."
+     },
+     {
+      "name": "drop",
+      "type": "boolean",
+      "required": false,
+      "doc": "Take files dropped on the stage. Default true."
+     },
+     {
+      "name": "hello",
+      "type": "string | Speech | (() => Speech | Promise<Speech>)",
+      "required": false,
+      "doc": "What say hello says: text, real speech, or a function that makes the speech when pressed."
+     },
+     {
+      "name": "audioContext",
+      "type": "AudioContext",
+      "required": false,
+      "doc": "The context real speech plays through; default one made on the first audio."
+     },
+     {
+      "name": "clips",
+      "type": "string | ClipPack",
+      "required": false,
+      "doc": "A clip pack baked onto the shown body's rig (its URL or the parsed file): its Idle_Loop plays under everything, Idle_Talking_Loop while it speaks. Ignored for bodies it does not fit (fewer than 12 bones land)."
+     },
+     {
+      "name": "plate",
+      "type": "boolean",
+      "required": false,
+      "doc": "Show the name and doing plate at the top left. Default false."
+     }
+    ]
+   }
   },
   "AvatarDrop": {
    "pkg": "@hackbuild/motion-views",
@@ -713,7 +1048,30 @@
     "failed",
     "use"
    ],
-   "source": "https://github.com/hackbuild/hackbuild-motion/blob/main/packages/motion-views/src/avatar-drop.ts"
+   "source": "https://github.com/hackbuild/hackbuild-motion/blob/main/packages/motion-views/src/avatar-drop.ts",
+   "options": {
+    "name": "AvatarDropOptions",
+    "rows": [
+     {
+      "name": "go",
+      "type": "boolean",
+      "required": false,
+      "doc": "The pick button is the one pink action of the screen. Default false."
+     },
+     {
+      "name": "label",
+      "type": "string",
+      "required": false,
+      "doc": "The pick button's words."
+     },
+     {
+      "name": "hint",
+      "type": "string",
+      "required": false,
+      "doc": "The line in the empty zone."
+     }
+    ]
+   }
   },
   "ClipStrip": {
    "pkg": "@hackbuild/motion-views",
@@ -762,7 +1120,41 @@
     "stop",
     "thumb"
    ],
-   "source": "https://github.com/hackbuild/hackbuild-motion/blob/main/packages/motion-views/src/clip-strip.ts"
+   "source": "https://github.com/hackbuild/hackbuild-motion/blob/main/packages/motion-views/src/clip-strip.ts",
+   "options": {
+    "name": "ClipStripOptions",
+    "rows": [
+     {
+      "name": "items",
+      "type": "readonly StripItem[]",
+      "required": false
+     },
+     {
+      "name": "current",
+      "type": "string | null",
+      "required": false,
+      "doc": "The picked clip; default the first."
+     },
+     {
+      "name": "go",
+      "type": "boolean",
+      "required": false,
+      "doc": "The play button is the one pink action of the screen. Default true."
+     },
+     {
+      "name": "label",
+      "type": "string",
+      "required": false,
+      "doc": "Accessible name of the strip."
+     },
+     {
+      "name": "thumbs",
+      "type": "boolean",
+      "required": false,
+      "doc": "Draw missing stills from `animation`. Default true."
+     }
+    ]
+   }
   },
   "DrivesBars": {
    "pkg": "@hackbuild/agents-views",
@@ -783,7 +1175,18 @@
     }
    ],
    "events": [],
-   "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/agents-views/src/drives-bars.ts"
+   "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/agents-views/src/drives-bars.ts",
+   "options": {
+    "name": "DrivesBarsOptions",
+    "rows": [
+     {
+      "name": "note",
+      "type": "string",
+      "required": false,
+      "doc": "the note under the utility rows while no switch is pending"
+     }
+    ]
+   }
   },
   "AssociationsTable": {
    "pkg": "@hackbuild/agents-views",
@@ -807,7 +1210,30 @@
    "events": [
     "reset"
    ],
-   "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/agents-views/src/associations-table.ts"
+   "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/agents-views/src/associations-table.ts",
+   "options": {
+    "name": "AssociationsOptions",
+    "rows": [
+     {
+      "name": "onReset",
+      "type": "() => void",
+      "required": false,
+      "doc": "reset learning was pressed"
+     },
+     {
+      "name": "note",
+      "type": "string",
+      "required": false,
+      "doc": "the explanation under the table; `ASSOCIATIONS_NOTE` by default"
+     },
+     {
+      "name": "limit",
+      "type": "number",
+      "required": false,
+      "doc": "rows shown, newest last (default 16)"
+     }
+    ]
+   }
   },
   "EyeInset": {
    "pkg": "@hackbuild/agents-views",
@@ -850,7 +1276,60 @@
    "events": [
     "update:selected"
    ],
-   "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/agents-views/src/eye-inset.ts"
+   "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/agents-views/src/eye-inset.ts",
+   "options": {
+    "name": "EyeInsetOptions",
+    "rows": [
+     {
+      "name": "who",
+      "type": "readonly EyeWho[]",
+      "required": true,
+      "doc": "the who switch, at least one"
+     },
+     {
+      "name": "selected",
+      "type": "string",
+      "required": false,
+      "doc": "the selected id; the first by default"
+     },
+     {
+      "name": "draw",
+      "type": "(canvas: HTMLCanvasElement, who: EyeWho) => string | void",
+      "required": true,
+      "doc": "Draws one frame of `who` on the canvas, inside `who.eye.render` when there is an eye. A returned string becomes the mode line."
+     },
+     {
+      "name": "width",
+      "type": "number",
+      "required": false,
+      "doc": "canvas width in pixels (default 320)"
+     },
+     {
+      "name": "height",
+      "type": "number",
+      "required": false,
+      "doc": "canvas height in pixels (default 160)"
+     },
+     {
+      "name": "canvas",
+      "type": "HTMLCanvasElement",
+      "required": false,
+      "doc": "the canvas, when a renderer owns it already (a three WebGLRenderer's)"
+     },
+     {
+      "name": "title",
+      "type": "string",
+      "required": false,
+      "doc": "the head title (default \"eye\")"
+     },
+     {
+      "name": "onWho",
+      "type": "(id: string) => void",
+      "required": false,
+      "doc": "the user picked another who"
+     }
+    ]
+   }
   },
   "PlanLog": {
    "pkg": "@hackbuild/agents-views",
@@ -916,7 +1395,30 @@
     }
    ],
    "events": [],
-   "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/agents-views/src/map-inset.ts"
+   "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/agents-views/src/map-inset.ts",
+   "options": {
+    "name": "MapInsetOptions",
+    "rows": [
+     {
+      "name": "map",
+      "type": "() => MapState",
+      "required": true,
+      "doc": "the map now; read on every `frame()`"
+     },
+     {
+      "name": "size",
+      "type": "number",
+      "required": false,
+      "doc": "canvas side in pixels (default 160)"
+     },
+     {
+      "name": "label",
+      "type": "string",
+      "required": false,
+      "doc": "the head title (default \"map\")"
+     }
+    ]
+   }
   },
   "Yard": {
    "pkg": "@hackbuild/agents-views",
@@ -1326,7 +1828,7 @@
       {
        "name": "wasm",
        "type": "URL | string | ArrayBuffer | ArrayBufferView",
-       "required": true,
+       "required": false,
        "doc": "The wasm: a URL or bytes. Defaults to the base64 copy shipped in the package."
       },
       {
@@ -1829,6 +2331,250 @@
      ]
     }
    ]
+  }
+ },
+ "packages": {
+  "@hackbuild/act": {
+   "peers": [],
+   "optional": [
+    "@hackbuild/memory"
+   ]
+  },
+  "@hackbuild/agent": {
+   "peers": [],
+   "optional": []
+  },
+  "@hackbuild/ai-elements": {
+   "peers": [
+    "@virgilvox/hackbuild-ui"
+   ],
+   "optional": []
+  },
+  "@hackbuild/ai-env": {
+   "peers": [],
+   "optional": []
+  },
+  "@hackbuild/ai-views": {
+   "peers": [
+    "@virgilvox/hackbuild-ui"
+   ],
+   "optional": []
+  },
+  "@hackbuild/audio-dsp": {
+   "peers": [],
+   "optional": []
+  },
+  "@hackbuild/biosignal": {
+   "peers": [],
+   "optional": []
+  },
+  "@hackbuild/character": {
+   "peers": [],
+   "optional": []
+  },
+  "@hackbuild/chat": {
+   "peers": [],
+   "optional": [
+    "@mlc-ai/web-llm",
+    "@wllama/wllama",
+    "@huggingface/transformers"
+   ]
+  },
+  "@hackbuild/converse": {
+   "peers": [],
+   "optional": []
+  },
+  "@hackbuild/depth-mesh": {
+   "peers": [],
+   "optional": []
+  },
+  "@hackbuild/devices": {
+   "peers": [],
+   "optional": []
+  },
+  "@hackbuild/embed": {
+   "peers": [],
+   "optional": []
+  },
+  "@hackbuild/imagegen": {
+   "peers": [],
+   "optional": []
+  },
+  "@hackbuild/listen": {
+   "peers": [],
+   "optional": []
+  },
+  "@hackbuild/media": {
+   "peers": [],
+   "optional": []
+  },
+  "@hackbuild/memory": {
+   "peers": [],
+   "optional": []
+  },
+  "@hackbuild/models": {
+   "peers": [],
+   "optional": []
+  },
+  "@hackbuild/notes": {
+   "peers": [],
+   "optional": []
+  },
+  "@hackbuild/speak": {
+   "peers": [],
+   "optional": [
+    "bellows-voice",
+    "bellowsjs"
+   ]
+  },
+  "@hackbuild/stems": {
+   "peers": [],
+   "optional": []
+  },
+  "@hackbuild/structured": {
+   "peers": [],
+   "optional": []
+  },
+  "@hackbuild/transcribe": {
+   "peers": [],
+   "optional": []
+  },
+  "@hackbuild/vision": {
+   "peers": [],
+   "optional": [
+    "@virgilvox/hackbuild-ui"
+   ]
+  },
+  "@hackbuild/weights": {
+   "peers": [],
+   "optional": []
+  },
+  "@hackbuild/avatar": {
+   "peers": [],
+   "optional": [
+    "@moeru/three-mmd",
+    "@pixiv/three-vrm",
+    "three"
+   ]
+  },
+  "@hackbuild/avatar-host": {
+   "peers": [],
+   "optional": [
+    "three"
+   ]
+  },
+  "@hackbuild/bake": {
+   "peers": [],
+   "optional": []
+  },
+  "@hackbuild/environment": {
+   "peers": [],
+   "optional": [
+    "three"
+   ]
+  },
+  "@hackbuild/gait": {
+   "peers": [],
+   "optional": [
+    "three"
+   ]
+  },
+  "@hackbuild/ik": {
+   "peers": [],
+   "optional": [
+    "three"
+   ]
+  },
+  "@hackbuild/lipsync": {
+   "peers": [],
+   "optional": [
+    "bellows-voice",
+    "bellowsjs"
+   ]
+  },
+  "@hackbuild/motion-match": {
+   "peers": [],
+   "optional": []
+  },
+  "@hackbuild/motion-net": {
+   "peers": [],
+   "optional": []
+  },
+  "@hackbuild/motion-views": {
+   "peers": [
+    "@virgilvox/hackbuild-ui"
+   ],
+   "optional": [
+    "three"
+   ]
+  },
+  "@hackbuild/organic": {
+   "peers": [],
+   "optional": [
+    "three"
+   ]
+  },
+  "@hackbuild/presence": {
+   "peers": [],
+   "optional": [
+    "three"
+   ]
+  },
+  "@hackbuild/retarget": {
+   "peers": [],
+   "optional": [
+    "three"
+   ]
+  },
+  "@hackbuild/rig": {
+   "peers": [],
+   "optional": [
+    "three"
+   ]
+  },
+  "@hackbuild/agents-views": {
+   "peers": [],
+   "optional": [
+    "@virgilvox/hackbuild-ui",
+    "three",
+    "@hackbuild/motion-net",
+    "@hackbuild/gait",
+    "@hackbuild/tunables",
+    "@hackbuild/senses",
+    "@hackbuild/drives",
+    "@hackbuild/cameras",
+    "@hackbuild/weights"
+   ]
+  },
+  "@hackbuild/cameras": {
+   "peers": [],
+   "optional": [
+    "three"
+   ]
+  },
+  "@hackbuild/drives": {
+   "peers": [],
+   "optional": []
+  },
+  "@hackbuild/mover": {
+   "peers": [],
+   "optional": []
+  },
+  "@hackbuild/scenario": {
+   "peers": [],
+   "optional": [
+    "puppeteer-core"
+   ]
+  },
+  "@hackbuild/senses": {
+   "peers": [],
+   "optional": [
+    "three"
+   ]
+  },
+  "@hackbuild/tunables": {
+   "peers": [],
+   "optional": []
   }
  }
 }

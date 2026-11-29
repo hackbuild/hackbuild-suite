@@ -199,6 +199,7 @@ onBeforeUnmount(() => {
     </template>
 
     <template #tab-make>
+      <AppParts app="generate" />
       <HbSelect v-model="model" label="model" :options="modelOptions" />
       <p class="hb-note">{{ form.note }}</p>
       <HbField label="prompt" for="xg-prompt">
@@ -227,9 +228,6 @@ onBeforeUnmount(() => {
       <p class="hb-note">no safety checker runs on any of these. you are responsible for what you make. read each licence before commercial use. needs webgpu and several gb of video memory, sdxl-turbo most of all.</p>
         </div>
       </HbFold>
-    </template>
-    <template #detail>
-      <AppParts app="generate" />
     </template>
   </HbFormFrame>
 </template>

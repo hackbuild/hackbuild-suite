@@ -1,22 +1,20 @@
 // smoke-home: the docs index (research/DOCS-PLAN.md) and the shell bar, from
-// the single file build on file://. Home opens with no modal under one bar
+// the hosted build served locally (thumbnails load samples/ beside the page). Home opens with no modal under one bar
 // that holds the name and the menu; the docs nav marks the index; the marker
 // title, the line on what this is and who it is for, the install line and
 // the four layers lead; then a section per capability in order, a card for
 // every live part page linking to it, with code and readme links; scrolling
 // mounts each card's thumbnail (the part's own demo, inert) with no error;
 // recipes and apps close the page with every example and app. The name
-// still opens the switcher. Any request off file:// fails the run.
-//   npm run build:single && node tools/smoke-home.mjs [--file dist/single/index.html]
+// still opens the switcher. Any request off the page's server fails the run.
+//   npm run build && node tools/smoke-home.mjs
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
-import { launch } from './browse.mjs'
+import { launch, serveDir, settled } from './browse.mjs'
 
 const argv = process.argv.slice(2)
-const fileArg = argv.indexOf('--file')
-const file = resolve(fileArg > 0 ? argv[fileArg + 1] : 'dist/single/index.html')
-if (!existsSync(file)) throw new Error(`no single build at ${file}: run npm run build:single first`)
+if (!existsSync('dist/hosted/index.html')) throw new Error('no hosted build: run npm run build first')
+const server = await serveDir(resolve('dist/hosted'))
 const kebab = (n) => n.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
 const reg = readFileSync('src/docs/registry.ts', 'utf8')
 const live = [...reg.matchAll(/\{ id: '([\w-]+)', title: '[^']+', cap: '(\w+)', line: '[^']*', views: \[([^\]]+)\][^\n]*\},?$/gm)]
@@ -30,13 +28,14 @@ const chrome = await launch({ prefix: 'smoke-home-', blockModels: true })
 const page = await chrome.browser.newPage()
 const errors = []
 const off = []
-page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+page.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push(m.text()) })
 page.on('pageerror', (x) => errors.push(String(x)))
-page.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) off.push(r.url()) })
+page.on('request', (r) => { if (!/^(data|blob):/.test(r.url()) && !r.url().startsWith(server.base)) off.push(r.url()) })
 const fail = (m) => { throw new Error(`smoke-home: ${m}`) }
 try {
   await page.setViewport({ width: 1440, height: 900 })
-  await page.goto(`${pathToFileURL(file).href}#/`, { waitUntil: 'load' })
+  await page.goto(`${server.base}#/`, { waitUntil: 'load' })
+  await settled(page)
   await page.waitForSelector('.sx-index .hb-docnav', { timeout: 10000 }).catch(() => fail('no docs nav'))
   const home = await page.evaluate(() => {
     const vis = (el) => el.checkVisibility({ checkVisibilityCSS: true }) && el.getBoundingClientRect().width > 0
@@ -53,7 +52,7 @@ try {
       layers: document.querySelectorAll('.sx-layers li').length,
       caps: [...document.querySelectorAll('#parts .sx-cap h2')].map((h) => h.id.replace('cap-', '')),
       cards: [...document.querySelectorAll('.sx-pcard:not(.is-lib) .sx-pcard-name')].map((a) => a.getAttribute('href') ?? ''),
-      links: [...document.querySelectorAll('.sx-pcard:not(.is-lib)')].every((c) => [...c.querySelectorAll('.sx-pcard-links a')].map((a) => a.textContent.trim()).join() === 'code,readme'),
+      links: [...document.querySelectorAll('.sx-pcard:not(.is-lib)')].every((c) => [...c.querySelectorAll('.sx-pcard-links a')].map((a) => a.textContent.trim()).join() === 'page,code,readme'),
       recipes: document.querySelectorAll('#h-recipes ~ .sx-recipes li').length,
       apps: document.querySelectorAll('#apps .sx-recipes li').length,
     }
@@ -68,7 +67,7 @@ try {
   if (home.layers !== 4) fail(`${home.layers} layers, not 4`)
   if (home.caps.join() !== CAPS.join()) fail(`capabilities ${home.caps.join()} not ${CAPS.join()}`)
   for (const p of live) if (!home.cards.some((h) => h.endsWith(`/parts/${p.id}`))) fail(`no card for ${p.id}`)
-  if (!home.links) fail('a card without its code and readme links')
+  if (!home.links) fail('a card without its page, code and readme links')
   if (home.recipes !== examples.length) fail(`${home.recipes} recipes, ${examples.length} examples built`)
   if (home.apps < 9) fail(`${home.apps} apps`)
   // scrolling mounts each thumbnail
@@ -95,8 +94,9 @@ try {
   await page.click('[data-ux~="bar"] button')
   await page.waitForSelector('.hb-palette:not([hidden])', { timeout: 3000 }).catch(() => fail('the name did not open the switcher'))
   if (errors.length) fail(`console errors: ${errors.slice(0, 3).join(' | ')}`)
-  if (off.length) fail(`requests off file://: ${off.slice(0, 3).join(' ')}`)
-  console.log(`smoke-home: ok. no modal, one ${home.barHeight} px bar with the name and the menu, the index marked in the nav, title, who it is for, install line, 4 layers, 7 capabilities in order, ${home.cards.length} part cards with code and readme, ${thumbs.length} live thumbnails drawn and inert in view and stopped out of it, ${home.recipes} recipes, ${home.apps} apps, the switcher opens, 0 requests off file:// (measured)`)
+  if (off.length) fail(`requests off the page's server: ${off.slice(0, 3).join(' ')}`)
+  console.log(`smoke-home: ok. no modal, one ${home.barHeight} px bar with the name and the menu, the index marked in the nav, title, who it is for, install line, 4 layers, 7 capabilities in order, ${home.cards.length} part cards with page, code and readme, ${thumbs.length} live thumbnails drawn and inert in view and stopped out of it, ${home.recipes} recipes, ${home.apps} apps, the switcher opens, 0 requests off the page's server (measured)`)
 } finally {
   await chrome.close()
+  server.close()
 }

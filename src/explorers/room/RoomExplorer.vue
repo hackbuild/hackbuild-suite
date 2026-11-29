@@ -522,6 +522,7 @@ onBeforeUnmount(() => {
             <div class="hb-gate-body">
               <h2 class="hb-gate-name">room</h2>
               <p class="hb-gate-note">a body with eyes, two hands, a memory and a voice, dropped into a workshop. with a model loaded the model makes every decision. without one he runs on rules.</p>
+              <AppParts app="room" />
               <label class="hb-field"><span class="hb-label">models</span><HbSelect v-model="preset" :options="presetOptions" /></label>
               <p v-if="gateNote" class="hb-note is-err" role="alert">{{ gateNote }}</p>
               <div class="hb-gate-acts">
@@ -539,6 +540,7 @@ onBeforeUnmount(() => {
       <HbRack v-if="awake" :tabs="TABS" label="room">
         <template #talk>
           <div class="sx-x-talk">
+            <AppParts app="room" />
             <HbRackLog class="sx-x-log" :lines="log" empty="nothing yet. give him an order." label="what happened" />
             <p class="sx-x-row"><button v-for="o in ORDERS" :key="o" type="button" class="hb-btn hb-btn-sm" @click="run(o)">{{ o }}</button></p>
             <form class="sx-x-compose" @submit.prevent="send">
@@ -612,7 +614,6 @@ onBeforeUnmount(() => {
           </section>
         </template>
         <template #detail>
-          <AppParts app="room" />
           <p class="hb-note">session cost: {{ cost || 'nothing run yet' }}</p>
           <details><summary>last system prompt</summary><pre class="sx-x-pre">{{ lastPrompt }}</pre></details>
           <p class="hb-note">clips for a dropped body and a remote endpoint as the brain come from the model list's own model form; walk clips are not in the libraries yet.</p>

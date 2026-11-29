@@ -135,7 +135,9 @@ watch(opened, (d) => {
   overlay.value = ''
   if (t) router.push({ path: toolPath(t, TOOLS), query: { doc: d!.id } })
 })
-watch(name, (n) => { document.title = n === 'suite' ? 'hackbuild suite' : `${n}. hackbuild suite` }, { immediate: true })
+// the tab title names the page: a part or library page by its own title
+const pageTitle = computed(() => (route.name === 'part' || route.name === 'lib' ? String(route.params.id).replace(/-/g, ' ') : name.value))
+watch(pageTitle, (n) => { document.title = n === 'suite' ? 'hackbuild suite' : `${n}. hackbuild suite` }, { immediate: true })
 </script>
 
 <template>

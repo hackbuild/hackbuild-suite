@@ -373,6 +373,7 @@ onBeforeUnmount(() => {
     </template>
 
     <template #tab-found>
+      <AppParts app="vision" />
       <p v-if="note && tool !== 'ask'" class="hb-note" role="status">{{ note }}</p>
       <p v-if="found.caption" class="xv-caption">{{ found.caption }}</p>
       <p v-if="found.gestures" class="hb-note">gesture: {{ found.gestures }}</p>
@@ -400,7 +401,6 @@ onBeforeUnmount(() => {
       </p>
     </template>
     <template #detail>
-      <AppParts app="vision" />
       <template v-if="tool === 'detect'">
         <p class="hb-note">detector size: bigger finds more, slower.</p>
         <HbSeg v-model="size" toggle :options="SIZES" aria-label="detector size" />

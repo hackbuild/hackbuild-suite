@@ -499,6 +499,7 @@ onBeforeUnmount(() => {
     </template>
 
     <template #tab-art>
+      <AppParts app="relief" />
       <p v-if="note" class="hb-note" role="status">{{ note }}</p>
       <p v-if="err" class="hb-note is-err" role="alert">{{ err }}</p>
       <template v-if="img">
@@ -564,7 +565,6 @@ onBeforeUnmount(() => {
       </HbFold>
     </template>
     <template #detail>
-      <AppParts app="relief" />
       <p class="hb-note">keys: v look, e erase, r restore. drag pans the face, the wheel zooms; drag turns the 3d views. the photo never leaves this tab.</p>
     </template>
   </HbCanvasRail>

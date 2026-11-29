@@ -17,13 +17,16 @@ export const CAPABILITIES: { id: Capability; title: string; line: string }[] = [
   { id: 'think', title: 'think', line: 'memory, drives and plans' },
 ]
 
+type Row = { name: string; type: string; required: boolean; default?: string; doc?: string }
 export interface ViewFacts {
   pkg: string
   doc: string
   mount: string
   source: string
-  props: { name: string; type: string; required: boolean; default?: string; doc?: string }[]
+  props: Row[]
   events: string[]
+  /** the options object the mount function takes, when it has a named one */
+  options?: { name: string; rows: Row[] }
 }
 export const VIEWS = (catalogue as { views: Record<string, ViewFacts> }).views
 
@@ -89,8 +92,31 @@ export const LIVE_PAGES = PAGES.filter((p) => hasDemo(p, p.views[0]!))
 export const partPath = (p: PartPage) => `/parts/${p.id}`
 export const findPage = (id: string) => LIVE_PAGES.find((p) => p.id === id)
 
-/** The install line of a view: its package, and the kit it draws with. */
-export const viewInstall = (view: string) => `npm install ${VIEWS[view]?.pkg ?? ''} @virgilvox/hackbuild-ui`
+/** What each package needs installed beside it: required peers, and optional ones a subpath entry uses. */
+const PACKAGES = (catalogue as unknown as { packages: Record<string, { peers: string[]; optional: string[] }> }).packages
+
+/**
+ * The install line of a demo file: every package it imports, the peers those
+ * need (a subpath entry other than /vue also brings its optional peers: the
+ * yard needs its libraries and three, a stage needs three), and the kit.
+ */
+export function installFor(source: string): string {
+  const out = new Set<string>()
+  for (const m of source.matchAll(/from\s+["']((?:@[\w-]+\/)?[\w.-]+)(\/[\w./-]+)?["']/g)) {
+    const pkg = m[1]!
+    if (pkg.startsWith('.')) continue
+    out.add(pkg)
+    const facts = PACKAGES[pkg]
+    for (const p of facts?.peers ?? []) out.add(p)
+    if (m[2] && m[2] !== '/vue') for (const p of facts?.optional ?? []) out.add(p)
+  }
+  out.delete('vue')
+  out.add('@virgilvox/hackbuild-ui')
+  return `npm install ${[...out].join(' ')}`
+}
+
+/** The stylesheet every view draws with: the views style nothing themselves. */
+export const STYLES = `import "@virgilvox/hackbuild-ui/tokens.css";\nimport "@virgilvox/hackbuild-ui/styles.css";`
 export const npmUrl = (pkg: string) => `https://www.npmjs.com/package/${pkg}`
 
 /** The Vue form of a view: the import and the tag with its required props. */

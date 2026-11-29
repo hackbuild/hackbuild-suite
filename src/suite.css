@@ -41,8 +41,10 @@ html, body, #app { height: 100%; margin: 0; }
 /* docs pages (docs plan): the side nav beside one reading column */
 .sx-doc { padding: 24px 24px 64px; max-width: 1180px; margin: 0 auto; }
 .sx-doc .hb-docpage-main { max-width: 880px; }
+@media (min-width: 901px) { .sx-doc .hb-docpage { grid-template-columns: 236px minmax(0, 1fr); } }
 .sx-doc-head h1 { margin: 0; }
 .sx-doc-line { font-family: var(--hb-note); font-size: 15px; color: var(--hb-ink-2); margin: 6px 0 0; }
+.sx-doc-head h1 + .sx-doc-line { margin-top: 12px; }
 .sx-doc-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; }
 .sx-doc-links code { font-family: var(--hb-utility); background: var(--hb-paper-sunk); padding: 2px 6px; }
 .sx-doc-view { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -70,10 +72,12 @@ html, body, #app { height: 100%; margin: 0; }
 .sx-cap { display: flex; flex-direction: column; gap: 12px; }
 .sx-cap-line { font-family: var(--hb-note); font-size: 14px; color: var(--hb-ink-3); margin-left: 8px; }
 .sx-cards-doc { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+/* two cards a row on a phone: half the scroll */
+@media (max-width: 560px) { .sx-cards-doc { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .sx-pcard-line { display: none; } .sx-pcard-name { font-size: 14px; } }
 .sx-pcard { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .sx-pcard-thumb { display: block; border: var(--hb-border) solid var(--hb-ink); box-shadow: 3px 3px 0 var(--hb-ink); }
 .sx-pcard-thumb:hover { box-shadow: 3px 3px 0 var(--hb-pink); }
-.sx-pcard-name { font-family: var(--hb-utility); font-size: 15px; font-weight: 700; color: var(--hb-ink); text-decoration: none; margin-top: 6px; }
+.sx-pcard-name { font-family: var(--hb-utility); font-size: 15px; font-weight: 700; color: var(--hb-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; margin-top: 6px; }
 .sx-pcard-name:hover { color: var(--hb-pink); }
 .sx-pcard-line { font-family: var(--hb-note); font-size: 13px; color: var(--hb-ink-2); margin: 0; }
 .sx-pcard-links { display: flex; gap: 12px; align-items: baseline; margin: 0; font-size: 12px; }
@@ -90,12 +94,11 @@ html, body, #app { height: 100%; margin: 0; }
 .sx-recipes span { font-size: 12px; color: var(--hb-ink-3); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (pointer: coarse) { .sx-recipes a, .sx-pcard-links a, .sx-pcard-name { display: inline-flex; align-items: center; min-height: 44px; } }
 
-/* an app's made from block, in its detail fold */
-.sx-app-parts { display: grid; gap: 6px; }
-.sx-app-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; font-size: 12px; }
-.sx-app-links a { color: var(--hb-ink); }
-.sx-app-links a:hover { color: var(--hb-pink); }
-@media (pointer: coarse) { .sx-app-links a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; } }
+/* an app's made from line, at the top of its first panel */
+.sx-app-line { margin: 0 0 8px; font-size: 12px; line-height: 1.6; color: var(--hb-ink-2); }
+.sx-app-line a { color: var(--hb-ink); }
+.sx-app-line a:hover { color: var(--hb-pink); }
+@media (pointer: coarse) { .sx-app-line { line-height: 2.6; } }
 /* a library page's recipe fills its frame as it fills a recipe page */
 .sx-lib-recipe { height: 560px; }
 .sx-lib-recipe > .sx-doc-host > .hb-lay { height: 100%; grid-template-rows: auto minmax(0, 1fr); }

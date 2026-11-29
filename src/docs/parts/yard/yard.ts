@@ -3,7 +3,9 @@
 // core loads on its own. It brings its own stage and rack, so the still
 // stands in until you press play.
 import { mountYard, type YardHandle } from "@hackbuild/agents-views/yard";
-import { YARD_STILL as STILL } from "../../samples"; // a still of the yard
+
+// a still of the yard, served beside the page; any picture works
+const STILL = "samples/yard.jpg";
 
 const SITE = "https://hackbuild.github.io/dog-simulator/assets/";
 

@@ -46,7 +46,7 @@ try {
     await page.waitForSelector('.sx-ex-made', { timeout: 5000 }).catch(() => fail('no made from line'))
     const made = await page.evaluate(() => [...document.querySelectorAll('.sx-ex-made a')].map((a) => a.getAttribute('href')))
     if (!made.length) fail('the made from line links nothing')
-    if (made.some((h) => !/^#\/parts\/[\w-]+$/.test(h) && !h.startsWith('https://www.npmjs.com/package/@hackbuild/') && h !== 'https://www.npmjs.com/package/three')) fail(`made from links: ${made.join(' ')}`)
+    if (made.some((h) => !/^#\/(parts|lib)\/[\w-]+$/.test(h) && !h.startsWith('https://www.npmjs.com/package/@hackbuild/') && h !== 'https://www.npmjs.com/package/three')) fail(`made from links: ${made.join(' ')}`)
     if (first.modal) fail('a dialog is open on entry')
     if (e.model && !(await page.evaluate(() => document.querySelector('.sx-ex-live').innerText.includes('sample, no model loaded')))) fail('the first view does not label its sample: sample, no model loaded')
     const sampled = await page.evaluate(async () => { if (!window.hbExample.sample) return false; await window.hbExample.sample(); return true })

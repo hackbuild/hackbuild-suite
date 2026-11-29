@@ -39,7 +39,7 @@ if (!existsSync(join(site, 'assets/dog.glb'))) throw new Error(`no dog site at $
     await page.waitForFunction(() => document.querySelector('.sx-yard img')?.naturalWidth > 0, { timeout: 10000 }).catch(() => fail('the yard still did not load'))
     // under the yard: hackle and the parts and libraries it is made from
     await page.waitForFunction(() => document.querySelectorAll('[data-app-parts] a').length >= 4, { timeout: 8000 }).catch(() => fail('no made from block under the yard'))
-    const parts = await page.evaluate(() => { const b = document.querySelector('[data-app-parts]'); return { original: b.textContent.includes('hackle'), page: !!b.querySelector('a[href$="/parts/yard"]'), libs: b.querySelectorAll('a[href*="npmjs"]').length } })
+    const parts = await page.evaluate(() => { const b = document.querySelector('[data-app-parts]'); return { original: b.textContent.includes('hackle'), page: !!b.querySelector('a[href$="/parts/yard"]'), libs: b.querySelectorAll('a[href*="npmjs"], a[href*="/lib/"]').length } })
     if (!parts.original || !parts.page || parts.libs < 5) fail(`made from block: ${JSON.stringify(parts)}`)
     const first = await page.evaluate(() => ({
       pink: [...document.querySelectorAll('.hb-btn-go')].filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()),

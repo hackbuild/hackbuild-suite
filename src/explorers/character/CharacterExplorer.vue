@@ -283,6 +283,7 @@ onBeforeUnmount(() => {
             <div class="hb-gate-body">
               <h2 class="hb-gate-name">wake him up.</h2>
               <p class="hb-gate-note">a twin that lives in this tab: a brain, a voice, a 3d body and a memory you can search. nothing is sent to a server. models download once and stay cached.</p>
+              <AppParts app="character" />
               <div class="hb-gate-checks">
                 <HbGateCheck label="brain" :state="brainCheck.state" :value="brainCheck.value" :note="brainCheck.note" />
                 <HbGateCheck label="voice" :state="voiceCheck.state" :value="voiceCheck.value" :note="voiceCheck.note" />
@@ -306,6 +307,7 @@ onBeforeUnmount(() => {
       <HbRack v-if="awake" :tabs="TABS" label="character">
         <template #talk>
           <div class="sx-x-talk">
+            <AppParts app="character" />
             <div class="sx-x-thread"><ChatPane :thread="thread" name="twin" empty-name="say something to him" empty-note="he answers from his brain and the notes in his memory." /></div>
             <div class="sx-x-compose">
               <Composer :thread="thread" placeholder="say something" />
@@ -365,7 +367,6 @@ onBeforeUnmount(() => {
           </section>
         </template>
         <template #detail>
-          <AppParts app="character" />
           <p class="hb-note">live2d models, a physics humanoid and text to motion are not in the libraries yet. bodies load from vrm, glb, gltf and fbx.</p>
         </template>
       </HbRack>

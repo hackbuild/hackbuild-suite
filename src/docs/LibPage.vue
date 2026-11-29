@@ -8,7 +8,7 @@ import { HbApiTable, HbCodeBlock, HbDemo, HbDocNav, HbDocPage } from '@virgilvox
 import { STUB, examplePath } from '../examples/registry'
 import { logEvent } from '../shell/shell'
 import { LIBS, findLib, libFile, loadLibDemo } from './libs'
-import { npmUrl, type Demo } from './registry'
+import { STYLES, installFor, npmUrl, type Demo } from './registry'
 import { docsNav } from './nav'
 
 const route = useRoute()
@@ -21,7 +21,9 @@ const code = ref('')
 const failed = ref('')
 const recipe = ref<{ job: string; id: string; title: string } | null>(null)
 const narrow = typeof matchMedia !== 'undefined' && matchMedia('(max-width: 560px)').matches
-const install = computed(() => (page.value ? `npm install ${page.value.pkg}` : ''))
+// every package the file imports, and their peers
+const install = computed(() => (code.value ? installFor(code.value) : page.value ? `npm install ${page.value.pkg}` : ''))
+const usesViews = computed(() => /@hackbuild\/(ai|motion|agents)-views|@virgilvox\/hackbuild-ui/.test(code.value))
 let demo: Demo | null = null
 let run = 0
 
@@ -81,7 +83,8 @@ onBeforeUnmount(() => { run++; demo?.dispose(); if (page.value) delete seen()[pa
           </HbDemo>
           <HbCodeBlock v-if="code" :code="code" lang="ts" :label="libFile(page)" :wrap="narrow" />
           <HbCodeBlock :code="install" lang="sh" label="install" :wrap="narrow" :wrap-toggle="false" />
-          <HbApiTable v-for="t in facts.tables" :key="t.name" :title="t.name" :rows="t.rows" />
+          <HbCodeBlock v-if="usesViews" :code="STYLES" lang="ts" label="once, in your entry: the views style nothing themselves" :wrap="narrow" :wrap-toggle="false" />
+          <HbApiTable v-for="t in facts.tables" :key="t.name" :title="`${t.name}, from ${page.pkg}`" :rows="t.rows" />
         </section>
       </template>
       <template v-else>

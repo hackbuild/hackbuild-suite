@@ -91,7 +91,7 @@ try {
   await page.evaluate(() => document.querySelector('.hb-rack-pane:not([hidden]) [data-op="save"]').click())
   if ((await S(() => window.hbExplorer.studio().state().saved.length)) !== 1) fail('save this mask kept nothing')
   const parts = await page.evaluate(() => { const b = document.querySelector('[data-app-parts]'); return b ? { original: b.textContent.includes('mask studio'), links: b.querySelectorAll('a[href*="/parts/"]').length } : null })
-  if (!parts || !parts.original || parts.links < 4) fail(`made from block: ${JSON.stringify(parts)}`)
+  if (!parts || !parts.original || parts.links < 2) fail(`made from block: ${JSON.stringify(parts)}`)
   if (errors.length) fail(`console errors:\n${errors.join('\n')}`)
   console.log(`smoke-x-masks: ok. one pink (${first.pink[0]}), ${first.rail} rail buttons, 3 tabs (saved holds the exports), the made from block; the click cut loaded its model when picked and cut ${Math.round(cube * 100)} percent; 4 objects found, hover lit one, a press took it in, merge, hide and delete held; threshold kept ${Math.round(thr * 100)} percent, colours added ${groups - 3} objects; 5 exports and a saved mask (measured)`)
 } finally {

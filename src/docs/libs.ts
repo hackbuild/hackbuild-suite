@@ -16,11 +16,11 @@ export interface LibPage {
 }
 
 export const LIB_PAGES: LibPage[] = [
-  { id: 'avatar', title: 'avatar', cap: 'move', pkg: '@hackbuild/avatar', line: 'load a vrm, glb or fbx, check its rig and pose it.', recipe: 'move/avatar' },
+  { id: 'avatar', title: 'avatar', cap: 'move', pkg: '@hackbuild/avatar', line: 'load a vrm, glb or fbx, map its bones and check what it found.' },
   { id: 'retarget', title: 'retarget', cap: 'move', pkg: '@hackbuild/retarget', line: 'put a bvh or vmd clip on any rig.', recipe: 'move/retarget' },
   { id: 'ik', title: 'ik', cap: 'move', pkg: '@hackbuild/ik', line: 'reach a target with a two bone chain.', recipe: 'move/ik' },
   { id: 'gait', title: 'gait', cap: 'move', pkg: '@hackbuild/gait', line: 'a quadruped that walks, steered by speed and turn.', recipe: 'move/gait' },
-  { id: 'lipsync', title: 'lipsync', cap: 'move', pkg: '@hackbuild/lipsync', line: 'a mouth driven by text, audio or the mic.', recipe: 'listen/lipsync' },
+  { id: 'lipsync', title: 'lipsync', cap: 'move', pkg: '@hackbuild/lipsync', line: 'a mouth driven by speech timings or the audio level.' },
   { id: 'motion-match', title: 'motion match', cap: 'move', pkg: '@hackbuild/motion-match', line: 'steer a body through a clip set, frame by frame.' },
   { id: 'motion-net', title: 'motion net', cap: 'move', pkg: '@hackbuild/motion-net', line: 'the neural quadruped gait, on weights you load.' },
   { id: 'senses', title: 'senses', cap: 'think', pkg: '@hackbuild/senses', line: 'smell, sight and hearing for an agent.' },

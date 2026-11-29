@@ -6,7 +6,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { HbApiTable, HbCodeBlock, HbDemo } from '@virgilvox/hackbuild-ui'
 import { STUB } from '../examples/registry'
 import { logEvent } from '../shell/shell'
-import { VIEWS, demoFile, hasDemo, loadDemo, loadDemoSource, viewInstall, vueLine, type Demo, type PartPage } from './registry'
+import { STYLES, VIEWS, demoFile, hasDemo, installFor, loadDemo, loadDemoSource, vueLine, type Demo, type PartPage } from './registry'
 
 const props = defineProps<{ page: PartPage; view: string; first: boolean }>()
 
@@ -59,9 +59,11 @@ onBeforeUnmount(() => {
       <p v-if="failed" class="hb-callout is-err">{{ failed }}</p>
     </HbDemo>
     <HbCodeBlock v-if="code" :code="code" lang="ts" :label="demoFile(page, view)" :wrap="narrow" />
-    <HbCodeBlock v-if="first" :code="viewInstall(view)" lang="sh" label="install" :wrap="narrow" :wrap-toggle="false" />
+    <HbCodeBlock v-if="code" :code="installFor(code)" lang="sh" label="install" :wrap="narrow" :wrap-toggle="false" />
+    <HbCodeBlock v-if="first" :code="STYLES" lang="ts" label="once, in your entry: the views style nothing themselves" :wrap="narrow" :wrap-toggle="false" />
+    <HbApiTable v-if="facts?.options" :title="`${facts.mount} options (${facts.options.name}), as the file above passes them`" :rows="facts.options.rows" />
     <HbCodeBlock v-if="vue" :code="vue" lang="vue" :label="`${view} in vue`" :wrap="narrow" :wrap-toggle="false" />
-    <HbApiTable v-if="facts" :title="first ? `${view} props` : 'props'" :rows="facts.props" />
+    <HbApiTable v-if="facts" :title="`${view} vue props`" :rows="facts.props" />
     <p v-if="facts?.events.length" class="sx-doc-events">
       <span class="hb-label">events</span>
       <code v-for="e in facts.events" :key="e">{{ e }}</code>

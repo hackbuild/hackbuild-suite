@@ -204,6 +204,7 @@ onBeforeUnmount(() => {
         <HbSlider v-model="confidence" label="confidence" :min="0.05" :max="0.95" :step="0.05" />
         <HbButton @click="findAll">find again</HbButton>
       </HbFold>
+      <AppParts app="masks" />
     </template>
     <template #tab-mask>
       <MaskRack v-if="studio" :studio="studio" part="mask" />
@@ -226,7 +227,6 @@ onBeforeUnmount(() => {
       <HbButton v-if="st?.found.length" @click="perObject">one png per object</HbButton>
     </template>
     <template #detail>
-      <AppParts app="masks" />
       <p class="hb-note">keys: a cut, w wand, b brush, e eraser, l lasso, p polygon, m rectangle, o ellipse, g flood, h pan. x swaps add and take away, shift takes away for one press, [ and ] size the brush, space pans, ctrl z undoes, ctrl s saves the mask, delete clears it, + and - zoom, 0 fits. the picture never leaves this tab.</p>
     </template>
   </HbCanvasRail>

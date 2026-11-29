@@ -55,6 +55,9 @@ function members(body, { semi = false } = {}) {
     let j = i, depth = 0
     for (; j < body.length; j++) {
       const c = body[j]
+      // comments first: an apostrophe in a doc line is not a string
+      if (c === '/' && body[j + 1] === '*') { j = body.indexOf('*/', j + 2) + 1; if (j <= 0) j = body.length; continue }
+      if (c === '/' && body[j + 1] === '/') { j = body.indexOf('\n', j); if (j < 0) j = body.length; continue }
       if (c === '"' || c === "'" || c === '`') { for (j++; j < body.length && body[j] !== c; j++) if (body[j] === '\\') j++; continue }
       if ('{(['.includes(c)) depth++
       else if ('})]'.includes(c)) depth--
@@ -110,7 +113,8 @@ function readOptions(text, iface) {
   const at = text.indexOf(`export interface ${iface}`)
   if (at < 0) return []
   return members(braced(text, text.indexOf('{', at)), { semi: true }).map(({ key, value, doc }) => {
-    const opt = /\?\s*:/.test(text.slice(text.indexOf(`export interface ${iface}`)).match(new RegExp(`\\b${key}\\??\\s*:`))?.[0] ?? '')
+    // the member's own line, not a mention inside a comment
+    const opt = /\?\s*:/.test(text.slice(text.indexOf(`export interface ${iface}`)).match(new RegExp(`^\\s*${key}\\??\\s*:`, 'm'))?.[0] ?? '')
     return { name: key, type: value.replace(/;$/, '').replace(/\s+/g, ' '), required: !opt, ...(doc ? { doc } : {}) }
   })
 }
@@ -142,12 +146,17 @@ function mountFacts(files, fn) {
     if (at < 0) continue
     const sig = braced(text, text.indexOf('(', at))
     const docs = {}
+    let options = null
     for (const t of sig.match(/\b[A-Z]\w*Options\b/g) ?? []) {
-      for (const text2 of Object.values(files)) for (const o of readOptions(text2, t)) if (o.doc && !docs[o.name]) docs[o.name] = o.doc
+      for (const text2 of Object.values(files)) {
+        const rows = readOptions(text2, t)
+        if (rows.length && !options) options = { name: t, rows }
+        for (const o of rows) if (o.doc && !docs[o.name]) docs[o.name] = o.doc
+      }
     }
-    return { file: rel, docs }
+    return { file: rel, docs, options }
   }
-  return { file: '', docs: {} }
+  return { file: '', docs: {}, options: null }
 }
 
 const views = {}
@@ -155,8 +164,10 @@ for (const s of SOURCES) {
   const files = srcFiles(s)
   const found = readVue(files['vue.ts'], s.pkg)
   for (const v of Object.values(found)) {
-    const f = v.mount ? mountFacts(files, v.mount) : { file: '', docs: {} }
+    const f = v.mount ? mountFacts(files, v.mount) : { file: '', docs: {}, options: null }
     v.source = f.file ? `https://github.com/hackbuild/${s.repo}/blob/main/${s.dir}/src/${f.file}` : ''
+    // the options of the mount function the demo files call, beside the Vue props
+    if (f.options) v.options = f.options
     for (const p of v.props) if (!p.doc && f.docs[p.name]) p.doc = f.docs[p.name]
   }
   Object.assign(views, found)
@@ -195,7 +206,21 @@ for (const l of LIBS) {
   libs[l.pkg] = { source, tables }
 }
 
-const json = JSON.stringify({ views, libs }, null, 1) + '\n'
+// what installing a package also needs, for complete install lines: its peers,
+// required and optional apart (Vue stays out: only a Vue page needs it)
+const packages = {}
+for (const r of ['hackbuild-browser-ai', 'hackbuild-motion', 'hackbuild-agents']) {
+  for (const d of readdirSync(join(parent, r, 'packages'))) {
+    const f = join(parent, r, 'packages', d, 'package.json')
+    if (!existsSync(f)) continue
+    const j = JSON.parse(readFileSync(f, 'utf8'))
+    const meta = j.peerDependenciesMeta ?? {}
+    const peers = Object.keys(j.peerDependencies ?? {}).filter((n) => n !== 'vue')
+    packages[j.name] = { peers: peers.filter((n) => !meta[n]?.optional), optional: peers.filter((n) => meta[n]?.optional) }
+  }
+}
+
+const json = JSON.stringify({ views, libs, packages }, null, 1) + '\n'
 if (process.argv.includes('--check')) {
   const now = existsSync(OUT) ? readFileSync(OUT, 'utf8') : ''
   if (now !== json) { console.error('views-catalogue: src/docs/views.json is stale; run node tools/views-catalogue.mjs'); process.exit(1) }

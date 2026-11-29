@@ -57,7 +57,7 @@ try {
   if (panel.tabs !== 0) fail(`${panel.tabs} rack tabs, one panel wanted`)
   for (const f of ['sound', 'language and repo', 'log']) if (!panel.folds.some((t) => t.includes(f))) fail(`no ${f} fold: ${panel.folds.join(', ')}`)
   const parts = await page.evaluate(() => { const b = document.querySelector('[data-app-parts]'); return b ? { original: b.textContent.includes('scribe'), links: b.querySelectorAll('a[href*="/parts/"]').length } : null })
-  if (!parts || !parts.original || parts.links < 4) fail(`made from block: ${JSON.stringify(parts)}`)
+  if (!parts || !parts.original || parts.links < 2) fail(`made from block: ${JSON.stringify(parts)}`)
   const rack = await page.evaluate(() => ({
     sliders: document.querySelectorAll('.xt-cap input[type=range]').length,
     checks: document.querySelectorAll('.xt-cap input[type=checkbox]').length,

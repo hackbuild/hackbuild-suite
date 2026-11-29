@@ -21,9 +21,13 @@ export function madeFrom(source: string, packages: readonly string[]): MadeFrom 
   }
   for (const [tag, view] of Object.entries(TAGS)) if (new RegExp(`<${tag}\\b`).test(source)) found.add(view)
   for (const [fn, view] of Object.entries(MOUNTS)) if (new RegExp(`\\b${fn}\\(`).test(source)) found.add(view)
+  // one entry per part page: a recipe using ChatPane and Composer names chat pane once
+  const seen = new Set<string>()
   const parts = [...found].flatMap((view) => {
     const page = PAGES.find((p) => p.views.includes(view))
-    return page ? [{ view, page, path: partPath(page) }] : []
+    if (!page || seen.has(page.id)) return []
+    seen.add(page.id)
+    return [{ view, page, path: partPath(page) }]
   })
   const viewPkgs = new Set(Object.values(VIEWS).map((v) => v.pkg))
   return { parts, libraries: packages.filter((p) => !viewPkgs.has(p)) }
@@ -35,4 +39,10 @@ export function importsOf(source: string): string[] {
   for (const m of source.matchAll(/from\s+['"]((?:@hackbuild\/[\w-]+)|three)(?:\/[^'"]*)?['"]/g)) if (!out.includes(m[1]!)) out.push(m[1]!)
   for (const m of source.matchAll(/import\(\s*['"]((?:@hackbuild\/[\w-]+)|three)(?:\/[^'"]*)?['"]\s*\)/g)) if (!out.includes(m[1]!)) out.push(m[1]!)
   return out
+}
+
+/** Where a library links: its library page when it has one, else its npm readme. */
+export function libraryHref(pkg: string, libs: readonly { id: string; pkg: string }[]): { href: string; internal: boolean } {
+  const lib = libs.find((l) => l.pkg === pkg)
+  return lib ? { href: `/lib/${lib.id}`, internal: true } : { href: `https://www.npmjs.com/package/${pkg}`, internal: false }
 }

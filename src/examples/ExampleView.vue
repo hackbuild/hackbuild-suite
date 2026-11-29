@@ -5,10 +5,11 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { HbButton, HbCodeBlock } from '@virgilvox/hackbuild-ui'
-import { STUB, exampleFile, findExample, installLine, loadExample, loadSource, npmUrl, readmeUrl, type Example } from './registry'
+import { STUB, exampleFile, findExample, installLine, loadExample, loadSource, readmeUrl, type Example } from './registry'
 import { chipPick } from '../shell/chip'
 import { logEvent } from '../shell/shell'
-import { madeFrom, type MadeFrom } from '../docs/made-from'
+import { libraryHref, madeFrom, type MadeFrom } from '../docs/made-from'
+import { LIVE_LIBS } from '../docs/libs'
 
 const route = useRoute()
 const def = computed(() => findExample(String(route.params.job), String(route.params.id)))
@@ -73,7 +74,10 @@ const install = computed(() => (def.value ? installLine(def.value) : ''))
         <span class="hb-label">made from</span>
         <template v-if="made">
           <RouterLink v-for="m in made.parts" :key="m.view" class="sx-ex-part" :to="m.path">{{ m.page.title }}</RouterLink>
-          <a v-for="l in made.libraries" :key="l" class="sx-ex-lib" :href="npmUrl(l)" target="_blank" rel="noopener">{{ l.replace('@hackbuild/', '') }}</a>
+          <template v-for="l in made.libraries" :key="l">
+            <RouterLink v-if="libraryHref(l, LIVE_LIBS).internal" class="sx-ex-lib" :to="libraryHref(l, LIVE_LIBS).href">{{ l.replace('@hackbuild/', '') }}</RouterLink>
+            <a v-else class="sx-ex-lib" :href="libraryHref(l, LIVE_LIBS).href" target="_blank" rel="noopener">{{ l.replace('@hackbuild/', '') }}</a>
+          </template>
         </template>
       </p>
       <a class="hb-link" :href="readmeUrl(def)" target="_blank" rel="noopener">readme</a>

@@ -137,6 +137,7 @@ onBeforeUnmount(() => {
     </template>
 
     <template #tab-files>
+      <AppParts app="transcribe" />
       <ModelSelect :pick="pick" variant="line" :go="false" />
       <TranscribeQueue :queue="queue" />
       <HbLevelRail v-if="picked?.rail" :env="picked.rail.db" :vad="picked.rail.kept" :noise-db="picked.stats?.noiseDb ?? null" :thr-db="picked.stats?.thrDb ?? null" :segments="picked.segments" :duration="picked.duration ?? picked.stats?.dur ?? 1" />
@@ -175,7 +176,6 @@ onBeforeUnmount(() => {
       </HbFold>
     </template>
     <template #detail>
-      <AppParts app="transcribe" />
       <p class="hb-note">the front end gates silence out and packs speech into reels of up to 26 s (computed), runs each reel through whisper, then maps the times back to the file. the zip carries txt, srt, vtt and json per file and a manifest with the levels and settings.</p>
     </template>
   </HbDropFirst>

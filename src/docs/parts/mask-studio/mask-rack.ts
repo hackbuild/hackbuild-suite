@@ -2,8 +2,9 @@
 // (invert, grow, shrink, smooth), saved masks, or export. Here the mask
 // panel, under the studio.
 import { mountMaskRack, mountMaskStudio } from "@hackbuild/ai-views/elements";
-import { DOG as PHOTO } from "../../samples"; // a cc0 photo; any picture URL works
 
+// a cc0 photo served beside the page (samples/CREDITS.md); any picture URL works
+const PHOTO = "samples/dog.jpg";
 
 export default function mount(host: HTMLElement) {
   // the studio, and the mask panel under it
