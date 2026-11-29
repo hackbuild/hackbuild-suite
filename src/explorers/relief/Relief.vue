@@ -7,6 +7,7 @@
 // with a multi colour 3mf, an stl zip and the faces as png.
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { HbArtboard, HbButton, HbCanvasRail, HbCheckbox, HbChipGroup, HbFold, HbSelect, HbSlider, HbToolRail, type ArtLayer, type ArtStroke, type HbRailTool } from '@virgilvox/hackbuild-ui'
+import AppParts from '../../docs/AppParts.vue'
 import { applyStroke, saveFile } from '@virgilvox/hackbuild-ui/vanilla'
 import { probe } from '@hackbuild/ai-env'
 import { openWeightStore } from '@hackbuild/weights'
@@ -503,7 +504,6 @@ onBeforeUnmount(() => {
       <template v-if="img">
         <p class="hb-note">{{ name }}, {{ kind === 'model' ? 'a posed model' : `${img.width} by ${img.height}` }}. {{ heightNote }}</p>
         <HbChipGroup v-if="kind !== 'model'" :model-value="source" :options="SOURCES" label="height from" @update:model-value="setSource" />
-        <HbButton v-if="needDepth" variant="go" size="sm" :loading="depthLoading" @click="wantDepth">{{ depthLabel }}</HbButton>
       </template>
       <p v-else class="hb-note">open a photo on the stage first. the settings show here once there is something to shape.</p>
       <template v-if="kind === 'model'">
@@ -548,7 +548,6 @@ onBeforeUnmount(() => {
       </ul>
       <HbSelect v-model="printer" :options="PRINTERS" label="printer and process" />
       <div class="hb-toolbar">
-        <HbButton variant="secondary" size="sm" @click="save('3mf')">3mf project</HbButton>
         <HbButton variant="secondary" size="sm" @click="save('zip')">stl zip</HbButton>
         <HbButton variant="secondary" size="sm" @click="save('stl')">stl</HbButton>
         <HbButton variant="secondary" size="sm" @click="save('obj')">obj</HbButton>
@@ -565,6 +564,7 @@ onBeforeUnmount(() => {
       </HbFold>
     </template>
     <template #detail>
+      <AppParts app="relief" />
       <p class="hb-note">keys: v look, e erase, r restore. drag pans the face, the wheel zooms; drag turns the 3d views. the photo never leaves this tab.</p>
     </template>
   </HbCanvasRail>

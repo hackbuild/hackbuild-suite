@@ -117,7 +117,11 @@ try {
   await page.waitForFunction(() => window.hbExplorer.state().kind === 'model' && window.hbExplorer.state().tris > 0, { timeout: 8000 }).catch(() => fail('the glb built no relief'))
   st = await S(() => window.hbExplorer.state())
   if (errors.length) fail(`console errors:\n${errors.join('\n')}`)
-  console.log(`smoke-x-relief: ok. one pink (${first.pink[0]}), 3 rail tools, 4 tabs; sample from brightness then depth, closed; erase and undo held; ${bands} terrace bodies, ${groups} colour bodies; 3mf ${out['3mf']} b, stl zip ${out.zip} b, stl ${out.stl} b, faces ${out.face} b, depth ${out.depth} b, card ${out.card} b; the pink named ${depthPink[0]} with depth missing; face and iso side by side, the back view drew; a glb cube built ${st.tris} triangles (measured)`)
+  const parts = await page.evaluate(() => { const b = document.querySelector('[data-app-parts]'); return b ? { original: b.textContent.includes('bail'), libs: b.querySelectorAll('a[href*="npmjs"]').length } : null })
+  if (!parts || !parts.original || parts.libs < 2) fail(`made from block: ${JSON.stringify(parts)}`)
+  const dupes = await page.evaluate(() => ({ threemf: [...document.querySelectorAll('button')].filter((b) => /3mf/.test(b.textContent)).length }))
+  if (dupes.threemf !== 1) fail(`${dupes.threemf} 3mf buttons, one wanted`)
+  console.log(`smoke-x-relief: ok. one pink (${first.pink[0]}), 3 rail tools, 4 tabs, the made from block, one 3mf button; sample from brightness then depth, closed; erase and undo held; ${bands} terrace bodies, ${groups} colour bodies; 3mf ${out['3mf']} b, stl zip ${out.zip} b, stl ${out.stl} b, faces ${out.face} b, depth ${out.depth} b, card ${out.card} b; the pink named ${depthPink[0]} with depth missing; face and iso side by side, the back view drew; a glb cube built ${st.tris} triangles (measured)`)
 } finally {
   await chrome.close()
   server.close?.()
