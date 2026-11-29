@@ -208,13 +208,15 @@
     {
      "name": "memory",
      "type": "MemoryLike",
-     "required": true
+     "required": true,
+     "doc": "The store to show: a @hackbuild/memory store or anything with the same list, edit and forget calls."
     },
     {
      "name": "name",
      "type": "string",
      "required": false,
-     "default": "\"memory\""
+     "default": "\"memory\"",
+     "doc": "The pane's heading."
     },
     {
      "name": "by",
@@ -243,11 +245,7 @@
      "doc": "Extra footer actions, as consolidate; `onAct` gets the id."
     }
    ],
-   "events": [
-    "pane",
-    "change",
-    "act"
-   ],
+   "events": [],
    "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-talk.ts"
   },
   "SourcesDrop": {
@@ -259,13 +257,14 @@
      "name": "ingest",
      "type": "SourcesDropOptions[\"ingest\"]",
      "required": true,
-     "doc": "@hackbuild/memory `ingest(mem, files, o)` bound to a store."
+     "doc": "@hackbuild/memory `ingest(mem, files, o)` bound to a store; resolves to the files and parts read."
     },
     {
      "name": "accept",
      "type": "string",
      "required": false,
-     "default": "\"\""
+     "default": "\"\"",
+     "doc": "The file types the picker offers; empty takes text, markdown, csv, json, html, pdf, docx, zip and eml."
     }
    ],
    "events": [],
@@ -392,26 +391,25 @@
      "name": "models",
      "type": "MaskModels",
      "required": false,
-     "default": "{}"
+     "default": "{}",
+     "doc": "The models it may use: a click segment and a segment everything. With none, the hand tools still work."
     },
     {
      "name": "sampleLabel",
      "type": "string",
      "required": false,
-     "default": "\"\""
+     "default": "\"\"",
+     "doc": "A sample button's label; empty hides it. A press emits `sample` for the page to set an image."
     },
     {
      "name": "demand",
      "type": "boolean",
      "required": false,
-     "default": "false"
+     "default": "false",
+     "doc": "Show the model tools before their models load; using one emits `want` so the page loads it."
     }
    ],
-   "events": [
-    "studio",
-    "sample",
-    "want"
-   ],
+   "events": [],
    "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-mask.ts"
   },
   "MaskTools": {
@@ -422,7 +420,8 @@
     {
      "name": "studio",
      "type": "Studio",
-     "required": true
+     "required": true,
+     "doc": "The studio from mountMaskStudio, or the one MaskStudio emits as `studio`."
     }
    ],
    "events": [],
@@ -436,7 +435,8 @@
     {
      "name": "studio",
      "type": "Studio",
-     "required": true
+     "required": true,
+     "doc": "The studio from mountMaskStudio, or the one MaskStudio emits as `studio`."
     }
    ],
    "events": [],
@@ -450,19 +450,22 @@
     {
      "name": "studio",
      "type": "Studio",
-     "required": true
+     "required": true,
+     "doc": "The studio from mountMaskStudio, or the one MaskStudio emits as `studio`."
     },
     {
      "name": "part",
      "type": "\"found\" | \"mask\" | \"saved\" | \"export\"",
      "required": false,
-     "default": "\"found\""
+     "default": "\"found\"",
+     "doc": "Which panel: the found objects, the mask tools, saved masks or the exports."
     },
     {
      "name": "name",
      "type": "string",
      "required": false,
-     "default": "\"mask\""
+     "default": "\"mask\"",
+     "doc": "The exported files' name, without extension."
     }
    ],
    "events": [],
@@ -514,7 +517,8 @@
      "name": "recall",
      "type": "RecallLike | null",
      "required": false,
-     "default": "null"
+     "default": "null",
+     "doc": "The last recall from @hackbuild/memory: its query, mode, hits and the trace of each memory scored."
     }
    ],
    "events": [],
@@ -580,19 +584,22 @@
      "name": "source",
      "type": "string | HTMLImageElement | HTMLVideoElement | HTMLCanvasElement | null",
      "required": false,
-     "default": "null"
+     "default": "null",
+     "doc": "The picture: a URL, an image, a live video or a canvas."
     },
     {
      "name": "results",
      "type": "FrameResults",
      "required": false,
-     "default": "{}"
+     "default": "{}",
+     "doc": "What to draw on it, in image pixels: boxes, landmarks, a caption and a corner tag."
     },
     {
      "name": "mirror",
      "type": "boolean",
      "required": false,
-     "default": "false"
+     "default": "false",
+     "doc": "Flip it left to right, as a front camera reads."
     }
    ],
    "events": [
@@ -610,7 +617,7 @@
      "type": "number",
      "required": false,
      "default": "4",
-     "doc": "Called with the video this many times a second while live. Default 4."
+     "doc": "How many times a second the video goes out as `frame` while live."
     }
    ],
    "events": [
@@ -647,7 +654,8 @@
      "name": "verbs",
      "type": "readonly Verb[]",
      "required": false,
-     "default": "DEFAULT_VERBS"
+     "default": "DEFAULT_VERBS",
+     "doc": "The buttons under the stage, each a gesture or a clip: wave, nod, sit and the rest."
     },
     {
      "name": "drop",
@@ -695,7 +703,8 @@
      "name": "options",
      "type": "AvatarDropOptions",
      "required": false,
-     "default": "{}"
+     "default": "{}",
+     "doc": "The pick button's words, the empty zone's line, whether pick is the pink action, and the body load options."
     }
    ],
    "events": [
@@ -715,7 +724,8 @@
      "name": "items",
      "type": "readonly StripItem[]",
      "required": false,
-     "default": "[]"
+     "default": "[]",
+     "doc": "The clips to pick from, each with its still and, optionally, a loader for its animation."
     },
     {
      "name": "current",
@@ -728,7 +738,8 @@
      "name": "playing",
      "type": "boolean",
      "required": false,
-     "default": "false"
+     "default": "false",
+     "doc": "Whether the play button shows as playing."
     },
     {
      "name": "go",
@@ -761,7 +772,8 @@
     {
      "name": "state",
      "type": "DrivesBarsState",
-     "required": true
+     "required": true,
+     "doc": "What it is doing and why, how it chooses, the utility of each act and each drive's level."
     },
     {
      "name": "note",
@@ -781,7 +793,8 @@
     {
      "name": "state",
      "type": "AssociationsState",
-     "required": true
+     "required": true,
+     "doc": "The learned cue and act weights and what the agent is attending to."
     },
     {
      "name": "limit",
@@ -847,13 +860,15 @@
     {
      "name": "state",
      "type": "PlanLogState",
-     "required": true
+     "required": true,
+     "doc": "The last plan: its goals, thoughts and steps."
     },
     {
      "name": "steps",
      "type": "boolean",
      "required": false,
-     "default": "true"
+     "default": "true",
+     "doc": "Show the steps under the plan; off when a StepLog shows them."
     }
    ],
    "events": [],
@@ -867,13 +882,15 @@
     {
      "name": "steps",
      "type": "readonly StepLine[]",
-     "required": true
+     "required": true,
+     "doc": "One line per tool call: its time, the line and whether it went ok."
     },
     {
      "name": "empty",
      "type": "string",
      "required": false,
-     "default": "\"no steps yet.\""
+     "default": "\"no steps yet.\"",
+     "doc": "The line shown before the first step."
     }
    ],
    "events": [],

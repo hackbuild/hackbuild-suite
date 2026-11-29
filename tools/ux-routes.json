@@ -237,5 +237,17 @@
   },
   "?stub#/parts/voice-clone": {
     "layout": "doc"
+  },
+  "?stub#/parts/frame-view": {
+    "layout": "doc"
+  },
+  "?stub#/parts/camera-feed": {
+    "layout": "doc"
+  },
+  "?stub#/parts/mask-studio": {
+    "layout": "doc"
+  },
+  "?stub#/parts/eye-inset": {
+    "layout": "doc"
   }
 }
