@@ -78,6 +78,10 @@ html, body, #app { height: 100%; margin: 0; }
 .sx-doc-view { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .sx-doc-h2 { font-family: var(--hb-readout); font-size: 22px; font-weight: 400; margin: 8px 0 0; border-bottom: var(--hb-border) solid var(--hb-ink); padding-bottom: 4px; }
 .sx-doc-host { min-width: 0; }
+/* a view that fills its container gets a sized frame to fill */
+.sx-doc-frame { position: relative; min-width: 0; }
+.sx-doc-frame.is-sized { display: flex; flex-direction: column; overflow: hidden; }
+.sx-doc-frame.is-sized > .sx-doc-host, .sx-doc-frame.is-sized > .sx-doc-host > * { flex: 1 1 auto; min-height: 0; }
 .sx-doc-events { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 0; }
 .sx-doc-events code { font-family: var(--hb-utility); font-size: 13px; background: var(--hb-paper-sunk); padding: 2px 6px; }
 @media (max-width: 560px) { .sx-doc { padding: 16px 12px 48px; } }

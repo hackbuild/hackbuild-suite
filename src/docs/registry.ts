@@ -35,6 +35,8 @@ export interface PartPage {
   line: string
   /** The main view, then the views that only work beside it. */
   views: string[]
+  /** A frame height in px for views that fill their container (a drop zone, a stage). */
+  frame?: Record<string, number>
 }
 
 export const PAGES: PartPage[] = [
@@ -42,7 +44,7 @@ export const PAGES: PartPage[] = [
   { id: 'chat-pane', title: 'chat pane', cap: 'talk', line: 'the turns of a chat and the box you type in, with thinking folded.', views: ['ChatPane', 'Composer', 'ContextMeter'] },
   { id: 'chat-list', title: 'chat list', cap: 'talk', line: 'every chat in a rail, and a menu to export, import and clear them.', views: ['ChatList', 'SessionMenu'] },
   { id: 'persona-rack', title: 'persona rack', cap: 'talk', line: 'who the model plays: a name, a prompt and a few presets.', views: ['PersonaRack'] },
-  { id: 'transcribe-drop', title: 'transcribe drop', cap: 'listen', line: 'drop recordings, get text you can edit and export.', views: ['TranscribeDrop', 'TranscribeQueue', 'TranscriptView', 'ExportMenu'] },
+  { id: 'transcribe-drop', title: 'transcribe drop', cap: 'listen', line: 'drop recordings, get text you can edit and export.', views: ['TranscribeDrop', 'TranscribeQueue', 'TranscriptView', 'ExportMenu'], frame: { TranscribeDrop: 420 } },
   { id: 'voice-row', title: 'voice row', cap: 'listen', line: 'pick a voice and hear a line read aloud.', views: ['VoiceRow'] },
   { id: 'voice-clone', title: 'voice clone', cap: 'listen', line: 'give a voice a few seconds of someone speaking.', views: ['VoiceClone'] },
   { id: 'frame-view', title: 'frame view', cap: 'see', line: 'a picture with boxes, landmarks and a caption drawn on it.', views: ['FrameView'] },

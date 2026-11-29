@@ -219,5 +219,23 @@
   },
   "?stub#/parts/model-select": {
     "layout": "doc"
+  },
+  "?stub#/parts/chat-pane": {
+    "layout": "doc"
+  },
+  "?stub#/parts/chat-list": {
+    "layout": "doc"
+  },
+  "?stub#/parts/persona-rack": {
+    "layout": "doc"
+  },
+  "?stub#/parts/transcribe-drop": {
+    "layout": "doc"
+  },
+  "?stub#/parts/voice-row": {
+    "layout": "doc"
+  },
+  "?stub#/parts/voice-clone": {
+    "layout": "doc"
   }
 }

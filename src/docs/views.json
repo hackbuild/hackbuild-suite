@@ -61,7 +61,8 @@
     {
      "name": "thread",
      "type": "ChatThread",
-     "required": true
+     "required": true,
+     "doc": "The thread to draw, from chatThread or a chatList's thread."
     },
     {
      "name": "name",
@@ -75,13 +76,14 @@
      "type": "string",
      "required": false,
      "default": "\"what are we working on?\"",
-     "doc": "The empty state, in Permanent Marker."
+     "doc": "The empty state's line, shown until the first turn."
     },
     {
      "name": "emptyNote",
      "type": "string",
      "required": false,
-     "default": "\"\""
+     "default": "\"\"",
+     "doc": "A plain note under the empty state's line."
     }
    ],
    "events": [],
@@ -95,13 +97,15 @@
     {
      "name": "thread",
      "type": "ChatThread",
-     "required": true
+     "required": true,
+     "doc": "The thread a message goes to."
     },
     {
      "name": "placeholder",
      "type": "string",
      "required": false,
-     "default": "\"say something\""
+     "default": "\"say something\"",
+     "doc": "The box's placeholder."
     }
    ],
    "events": [],
@@ -115,45 +119,50 @@
     {
      "name": "queue",
      "type": "Queue",
-     "required": true
+     "required": true,
+     "doc": "The queue from transcribeQueue: files, their transcripts, edits and undo."
     },
     {
      "name": "accept",
      "type": "string",
      "required": false,
-     "default": "\"audio/*,video/*\""
+     "default": "\"audio/*,video/*\"",
+     "doc": "The file types the picker offers; a drop takes any audio or video."
     },
     {
      "name": "sampleLabel",
      "type": "string",
      "required": false,
      "default": "\"\"",
-     "doc": "A sample a person can try with no file; the page queues it."
+     "doc": "A sample button's label; empty hides it. A press emits `sample` for the page to queue one."
     },
     {
      "name": "title",
      "type": "string",
      "required": false,
-     "default": "\"\""
+     "default": "\"\"",
+     "doc": "The zone's line before anything is dropped."
     },
     {
      "name": "note",
      "type": "string",
      "required": false,
-     "default": "\"\""
+     "default": "\"\"",
+     "doc": "A plain note under the line."
     },
     {
      "name": "folders",
      "type": "boolean",
      "required": false,
      "default": "false",
-     "doc": "A \"choose a folder\" button; a dropped folder is read whole either way."
+     "doc": "Add a \"choose a folder\" button; a dropped folder is read whole either way."
     },
     {
      "name": "showDropped",
      "type": "boolean",
      "required": false,
-     "default": "false"
+     "default": "false",
+     "doc": "Show the lines the cleanup dropped (repeats, phantom text), struck through."
     }
    ],
    "events": [
@@ -170,19 +179,22 @@
     {
      "name": "queue",
      "type": "Queue",
-     "required": true
+     "required": true,
+     "doc": "The queue from transcribeQueue: files, their transcripts, edits and undo."
     },
     {
      "name": "tool",
      "type": "string",
      "required": false,
-     "default": "\"\""
+     "default": "\"\"",
+     "doc": "The tool name written into an export's header and the zip manifest."
     },
     {
      "name": "go",
      "type": "boolean",
      "required": false,
-     "default": "false"
+     "default": "false",
+     "doc": "Make the main export button the pink action."
     }
    ],
    "events": [],
@@ -267,7 +279,8 @@
     {
      "name": "rack",
      "type": "PersonaState",
-     "required": true
+     "required": true,
+     "doc": "The persona state from personaRack: name, prompt, presets and saved ones."
     }
    ],
    "events": [],
@@ -281,13 +294,15 @@
     {
      "name": "row",
      "type": "VoiceState",
-     "required": true
+     "required": true,
+     "doc": "The voice state from voiceRow: voice, rate, pitch and auto speak."
     },
     {
      "name": "test",
      "type": "string",
      "required": false,
-     "default": "\"\""
+     "default": "\"\"",
+     "doc": "The line the test button reads; empty uses the row's own."
     }
    ],
    "events": [],
@@ -301,25 +316,29 @@
     {
      "name": "speaker",
      "type": "Speaker",
-     "required": true
+     "required": true,
+     "doc": "The speaker from speaker(): its engine takes the reference clip."
     },
     {
      "name": "can",
      "type": "boolean",
      "required": false,
-     "default": "true"
+     "default": "true",
+     "doc": "Whether the loaded voice can clone; when false the row says to load one that can."
     },
     {
      "name": "seconds",
      "type": "number",
      "required": false,
-     "default": "10"
+     "default": "10",
+     "doc": "How many seconds the microphone records."
     },
     {
      "name": "hint",
      "type": "string",
      "required": false,
-     "default": "\"\""
+     "default": "\"\"",
+     "doc": "A plain line under the row."
     }
    ],
    "events": [],
@@ -333,7 +352,8 @@
     {
      "name": "list",
      "type": "ChatListState",
-     "required": true
+     "required": true,
+     "doc": "The chat list to export, import and clear."
     }
    ],
    "events": [
@@ -349,13 +369,15 @@
     {
      "name": "queue",
      "type": "Queue",
-     "required": true
+     "required": true,
+     "doc": "The queue from transcribeQueue: files, their transcripts, edits and undo."
     },
     {
      "name": "exports",
      "type": "boolean",
      "required": false,
-     "default": "false"
+     "default": "false",
+     "doc": "Show the export buttons for the selected file instead of its lines."
     }
    ],
    "events": [],
@@ -476,7 +498,8 @@
     {
      "name": "queue",
      "type": "Queue",
-     "required": true
+     "required": true,
+     "doc": "The queue from transcribeQueue: files, their transcripts, edits and undo."
     }
    ],
    "events": [],
@@ -505,13 +528,15 @@
     {
      "name": "list",
      "type": "ChatListState",
-     "required": true
+     "required": true,
+     "doc": "The chats, from chatList: each a thread, one of them open."
     },
     {
      "name": "label",
      "type": "string",
      "required": false,
-     "default": "\"chats\""
+     "default": "\"chats\"",
+     "doc": "The rail's accessible name."
     }
    ],
    "events": [],
@@ -525,19 +550,22 @@
     {
      "name": "thread",
      "type": "ChatThread",
-     "required": true
+     "required": true,
+     "doc": "The thread whose next request is measured."
     },
     {
      "name": "budget",
      "type": "number",
      "required": false,
-     "default": "4096"
+     "default": "4096",
+     "doc": "The model's context window in tokens."
     },
     {
      "name": "system",
      "type": "string",
      "required": false,
-     "default": "\"\""
+     "default": "\"\"",
+     "doc": "The system prompt that rides with every request."
     }
    ],
    "events": [],

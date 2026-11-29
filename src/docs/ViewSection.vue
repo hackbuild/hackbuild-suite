@@ -53,7 +53,9 @@ onBeforeUnmount(() => {
     <h2 class="sx-doc-h2">{{ first ? 'running alone' : view }}</h2>
     <p v-if="!first && facts?.doc" class="sx-doc-line">{{ facts.doc }}</p>
     <HbDemo>
-      <div ref="host" class="sx-doc-host" />
+      <div class="sx-doc-frame" :class="{ 'is-sized': !!page.frame?.[view] }" :style="page.frame?.[view] ? { height: `${page.frame[view]}px` } : undefined">
+        <div ref="host" class="sx-doc-host" />
+      </div>
       <p v-if="failed" class="hb-callout is-err">{{ failed }}</p>
     </HbDemo>
     <HbCodeBlock v-if="code" :code="code" lang="ts" :label="demoFile(page, view)" :wrap="narrow" />
