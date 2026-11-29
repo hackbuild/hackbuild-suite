@@ -31,7 +31,10 @@ export function check(index = JSON.parse(readFileSync('examples/index.json', 'ut
     const file = `examples/${e.job}/${e.id}/example.ts`
     if (!existsSync(file)) { problems.push(`${file}: missing`); continue }
     const got = importsOf(readFileSync(file, 'utf8'))
-    for (const r of got.relative) problems.push(`${file}: imports ${r}; an example imports published packages only`)
+    // a sample picture of examples/samples is a file beside the example, not code: one import
+    // module per picture, so the single file inlines it once (docs plan, 2026-11-29)
+    const SAMPLE = /^\.\.\/\.\.\/samples\/[\w-]+\.(jpg|png|webp)$/
+    for (const r of got.relative.filter((x) => !SAMPLE.test(x))) problems.push(`${file}: imports ${r}; an example imports published packages and its sample pictures only`)
     for (const d of got.disallowed) problems.push(`${file}: imports ${d}, not a published hackbuild package, three or vue`)
     const pkgs = got.packages.filter((p) => p !== '@virgilvox/hackbuild-ui')
     if (!pkgs.includes(e.readme)) problems.push(`${file}: its readme package ${e.readme} is not imported`)

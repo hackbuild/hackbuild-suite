@@ -1,5 +1,5 @@
 // The examples' install lines match their imports, and an example imports
-// only published packages (tools/example-packages.mjs).
+// only published packages and its sample pictures (tools/example-packages.mjs).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { check, importsOf } from '../example-packages.mjs'
