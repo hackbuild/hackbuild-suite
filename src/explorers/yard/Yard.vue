@@ -6,10 +6,12 @@
 import { onMounted } from 'vue'
 import { chipPick } from '../../shell/chip'
 import YardFrame from './YardFrame.vue'
+import AppParts from '../../docs/AppParts.vue'
 
 onMounted(() => { chipPick.value = null })
 </script>
 
 <template>
   <YardFrame full />
+  <section class="sx-doc sx-yard-parts" aria-label="made from"><AppParts app="yard" /></section>
 </template>

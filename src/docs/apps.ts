@@ -24,7 +24,15 @@ async function sourceOf(folder: string): Promise<string> {
   return (await Promise.all(keys.map((k) => sources[k]!()))).join('\n')
 }
 
+// libraries an app runs on through a view, not by import: the yard view's
+// own dependencies (@hackbuild/agents-views package.json)
+const THROUGH: Record<string, string[]> = {
+  yard: ['@hackbuild/drives', '@hackbuild/senses', '@hackbuild/cameras', '@hackbuild/gait', '@hackbuild/motion-net', '@hackbuild/tunables', '@hackbuild/weights'],
+}
+
 export async function appParts(folder: string): Promise<MadeFrom> {
   const src = await sourceOf(folder)
-  return madeFrom(src, importsOf(src))
+  const made = madeFrom(src, importsOf(src))
+  for (const l of THROUGH[folder] ?? []) if (!made.libraries.includes(l)) made.libraries.push(l)
+  return made
 }

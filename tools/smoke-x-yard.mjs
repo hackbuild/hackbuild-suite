@@ -37,6 +37,10 @@ if (!existsSync(join(site, 'assets/dog.glb'))) throw new Error(`no dog site at $
     await page.setViewport({ width: 1440, height: 900 })
     await open(page, `${server.base}?stub#/x/yard`)
     await page.waitForFunction(() => document.querySelector('.sx-yard img')?.naturalWidth > 0, { timeout: 10000 }).catch(() => fail('the yard still did not load'))
+    // under the yard: hackle and the parts and libraries it is made from
+    await page.waitForFunction(() => document.querySelectorAll('[data-app-parts] a').length >= 4, { timeout: 8000 }).catch(() => fail('no made from block under the yard'))
+    const parts = await page.evaluate(() => { const b = document.querySelector('[data-app-parts]'); return { original: b.textContent.includes('hackle'), page: !!b.querySelector('a[href$="/parts/yard"]'), libs: b.querySelectorAll('a[href*="npmjs"]').length } })
+    if (!parts.original || !parts.page || parts.libs < 5) fail(`made from block: ${JSON.stringify(parts)}`)
     const first = await page.evaluate(() => ({
       pink: [...document.querySelectorAll('.hb-btn-go')].filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()),
       link: document.querySelector('.sx-yard a')?.textContent.trim(),
@@ -91,7 +95,7 @@ if (!existsSync(join(site, 'assets/dog.glb'))) throw new Error(`no dog site at $
     await p1.close()
     const real = errors.filter((e) => !/ERR_FAILED|net::|Failed to load resource/.test(e))
     if (real.length) fail(`page errors:\n${real.join('\n')}`)
-    console.log(`smoke-x-yard: ok. the still takes ${Math.round(first.share * 100)} percent of the page with one pink and the link out; the press mounted the yard live with no frame, the dog and his person standing, one pink (${live.pink[0].toLowerCase()}), seven tabs, a ${live.rack} px rack and a stage of ${Math.round(live.share * 100)} percent; leaving disposed it; a visitor gets it at once with the setup panel; an unreachable site shows the still and "${fault}" (measured)`)
+    console.log(`smoke-x-yard: ok. the still takes ${Math.round(first.share * 100)} percent of the page with one pink and the link out, the made from block under it; the press mounted the yard live with no frame, the dog and his person standing, one pink (${live.pink[0].toLowerCase()}), seven tabs, a ${live.rack} px rack and a stage of ${Math.round(live.share * 100)} percent; leaving disposed it; a visitor gets it at once with the setup panel; an unreachable site shows the still and "${fault}" (measured)`)
   } finally {
     await chrome.close()
     server.close?.()
