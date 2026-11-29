@@ -73,14 +73,14 @@ html, body, #app { height: 100%; margin: 0; }
 .sx-cap-line { font-family: var(--hb-note); font-size: 14px; color: var(--hb-ink-3); margin-left: 8px; }
 .sx-cards-doc { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
 /* two cards a row on a phone: half the scroll */
-@media (max-width: 560px) { .sx-cards-doc { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .sx-pcard-line { display: none; } .sx-pcard-name { font-size: 14px; } }
+@media (max-width: 560px) { .sx-cards-doc { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .sx-pcard-line, .sx-pcard-more { display: none; } .sx-pcard-name { font-size: 14px; } }
 .sx-pcard { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .sx-pcard-thumb { display: block; border: var(--hb-border) solid var(--hb-ink); box-shadow: 3px 3px 0 var(--hb-ink); }
 .sx-pcard-thumb:hover { box-shadow: 3px 3px 0 var(--hb-pink); }
 .sx-pcard-name { font-family: var(--hb-utility); font-size: 15px; font-weight: 700; color: var(--hb-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; margin-top: 6px; }
 .sx-pcard-name:hover { color: var(--hb-pink); }
 .sx-pcard-line { font-family: var(--hb-note); font-size: 13px; color: var(--hb-ink-2); margin: 0; }
-.sx-pcard-links { display: flex; gap: 12px; align-items: baseline; margin: 0; font-size: 12px; }
+.sx-pcard-links { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 0; font-size: 12px; }
 .sx-pcard-more { color: var(--hb-ink-3); font-size: 12px; }
 .sx-pcard.is-lib { padding: 10px 12px; border: var(--hb-border) dashed var(--hb-ink-3); }
 .sx-thumb { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: var(--hb-paper-sunk); }
