@@ -39,8 +39,8 @@ Live site: https://hackbuild.github.io/hackbuild-suite/. A page per view is at h
 
 - [avatar](https://hackbuild.github.io/hackbuild-suite/#/lib/avatar): load a vrm, glb or fbx, map its bones and check what it found. `@hackbuild/avatar`; demo source `src/docs/libs/avatar.ts`
 - [retarget](https://hackbuild.github.io/hackbuild-suite/#/lib/retarget): put a bvh or vmd clip on any rig. `@hackbuild/retarget`; demo source `examples/move/retarget/example.ts`
-- [ik](https://hackbuild.github.io/hackbuild-suite/#/lib/ik): reach a target with a two bone chain. `@hackbuild/ik`; demo source `examples/move/ik/example.ts`
-- [gait](https://hackbuild.github.io/hackbuild-suite/#/lib/gait): a quadruped that walks, steered by speed and turn. `@hackbuild/gait`; demo source `examples/move/gait/example.ts`
+- [ik](https://hackbuild.github.io/hackbuild-suite/#/lib/ik): chains that reach: fabrik, ccd and two bone, with joint limits. `@hackbuild/ik`; demo source `src/docs/libs/ik.ts`
+- [gait](https://hackbuild.github.io/hackbuild-suite/#/lib/gait): a walking body steered round obstacles, and a quadruped gait. `@hackbuild/gait`; demo source `src/docs/libs/gait.ts`
 - [lipsync](https://hackbuild.github.io/hackbuild-suite/#/lib/lipsync): a mouth driven by speech timings or the audio level. `@hackbuild/lipsync`; demo source `src/docs/libs/lipsync.ts`
 - [motion match](https://hackbuild.github.io/hackbuild-suite/#/lib/motion-match): steer a body through a clip set, frame by frame. `@hackbuild/motion-match`; demo source `src/docs/libs/motion-match.ts`
 - [motion net](https://hackbuild.github.io/hackbuild-suite/#/lib/motion-net): the neural quadruped gait, on weights you load. `@hackbuild/motion-net`; demo source `src/docs/libs/motion-net.ts`
