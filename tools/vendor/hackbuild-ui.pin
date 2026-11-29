@@ -1,5 +1,5 @@
 # written by hackbuild-ui tools/pin-ui.mjs; rerun it there, do not edit
-version 0.10.6
-commit c7f5ed19a7515c8d62e89db4f9643341b56cbe07
-tarball hackbuild-ui-0.10.6-c7f5ed1.tgz
-sha256 9ad9672d10f1086e67ee70f239131490d3ad17318cd5ef80668bddf6fafab141
+version 0.10.7
+commit 7b716f850432b60256dbf5e553d1fa155c50c638
+tarball hackbuild-ui-0.10.7-7b716f8.tgz
+sha256 f4f3e7ebec822f73f25476401648e6829bbb5641a7dd920b01e8eb7e13a23260
