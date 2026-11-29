@@ -5,7 +5,8 @@
 // the tools. Every
 // model in the catalogue comes from the chip in the bar, loaded in this tab.
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { HbCheckbox, HbConversationLayout, HbSeg, HbSlider, HbTextarea } from '@virgilvox/hackbuild-ui'
+import { HbCheckbox, HbConversationLayout, HbFold, HbSeg, HbSlider, HbTextarea } from '@virgilvox/hackbuild-ui'
+import AppParts from '../../docs/AppParts.vue'
 import { probe } from '@hackbuild/ai-env'
 import type { ChatEngine, JsonSchema } from '@hackbuild/chat'
 import { hashedEmbedder, loadCore, memorySink, open, type Memory, type Recall } from '@hackbuild/memory'
@@ -138,7 +139,6 @@ const rounds = ref(6)
 const TOOLS = chatTools(() => ready)
 const book = planBook()
 const plan = shallowRef<PlanLogState>(book.state())
-const clearLog = () => (book.clear(), (plan.value = book.state()))
 let engine: ChatEngine | null = null
 const setEngine = () => list.setEngine(engine && useTools.value
   ? withTools(engine, { tools: TOOLS, soul: () => persona.system([], Math.round(ctxOf() * 0.3)).text, steps: () => rounds.value, memory: () => ready, onEvent: (e) => { if (book.push(e)) plan.value = book.state() } })
@@ -161,12 +161,12 @@ const ingestInto = (files: File[], o: { onFile: (e: { name: string; chunks: numb
   ready.then((m) => ingest(m, files, o)).finally(() => pane.refresh())
 
 const tab = ref('chats')
+// three tabs (docs plan): the persona rides with the chats, tools with the
+// reply settings; clevis's finer sampling folds under more
 const TABS = [
   { id: 'chats', label: 'chats' },
   { id: 'memory', label: 'memory' },
-  { id: 'persona', label: 'persona' },
-  { id: 'reply', label: 'reply' },
-  { id: 'tools', label: 'tools' },
+  { id: 'settings', label: 'settings' },
 ]
 
 // the conversation is the thread, its verbs and its composer together, beside the rack
@@ -222,38 +222,44 @@ onBeforeUnmount(() => {
       <ModelSelect :pick="pick" variant="line" :go="false" />
       <ChatList :list="list" label="chats" />
       <SessionMenu :list="list" />
+      <HbFold summary="persona" persist-key="x-chat-persona">
+        <PersonaRack :rack="persona" />
+      </HbFold>
     </template>
-    <template #tab-persona>
-      <PersonaRack :rack="persona" />
-    </template>
-    <template #tab-reply>
+    <template #tab-settings>
       <section class="hb-panel xc-reply">
         <HbSeg v-model="mode" :options="MODES" toggle aria-label="how long the answers are" />
         <HbSlider v-model="temperature" label="temperature" :min="0" :max="2" :step="0.05" />
-        <HbSlider v-model="topP" label="top p" :min="0.05" :max="1" :step="0.05" />
         <HbSlider v-model="maxTokens" label="longest reply" :min="64" :max="4096" :step="64" unit=" tok" />
-        <HbSlider v-model="repeat" label="repeat penalty" :min="1" :max="2" :step="0.05" />
-        <HbSlider v-model="historyN" label="earlier turns sent" :min="0" :max="40" :step="1" :format="(v: number) => (v >= 40 ? 'all' : String(v))" />
         <HbCheckbox v-model="json">answer as json to this schema</HbCheckbox>
         <HbTextarea v-if="json" v-model="schemaText" :rows="6" :invalid="!!schemaError" aria-label="json schema" />
         <p v-if="schemaError" class="hb-error" role="alert">{{ schemaError }}</p>
+        <HbFold summary="more" persist-key="x-chat-more">
+          <div class="xc-reply">
+            <HbSlider v-model="topP" label="top p" :min="0.05" :max="1" :step="0.05" />
+            <HbSlider v-model="repeat" label="repeat penalty" :min="1" :max="2" :step="0.05" />
+            <HbSlider v-model="historyN" label="earlier turns sent" :min="0" :max="40" :step="1" :format="(v: number) => (v >= 40 ? 'all' : String(v))" />
+          </div>
+        </HbFold>
       </section>
-      <VoiceRow :row="voice" />
-      <p class="hb-note">spoken by this browser's own voices. volume follows the system.</p>
-    </template>
-    <template #tab-tools>
-      <section class="hb-panel xc-toolset" aria-label="tools">
-        <HbCheckbox v-model="useTools">let the model call tools</HbCheckbox>
-        <HbSlider v-model="rounds" label="model calls per message" :min="1" :max="12" :step="1" />
-        <ul class="xc-tools">
-          <li v-for="t in TOOLS" :key="t.name"><b>{{ t.name }}</b> {{ t.description }}</li>
-        </ul>
-        <p class="hb-note">not here yet: an mcp server and web search.</p>
-      </section>
-      <PlanLog :state="plan" empty="turn tools on and send a message; each plan, call and result shows here." />
-      <button type="button" class="hb-btn" @click="clearLog">clear the log</button>
+      <HbFold summary="voice" persist-key="x-chat-voice">
+        <VoiceRow :row="voice" />
+        <p class="hb-note">spoken by this browser's own voices. volume follows the system.</p>
+      </HbFold>
+      <HbFold summary="tools" persist-key="x-chat-tools">
+        <section class="xc-toolset" aria-label="tools">
+          <HbCheckbox v-model="useTools">let the model call tools</HbCheckbox>
+          <HbSlider v-model="rounds" label="model calls per message" :min="1" :max="12" :step="1" />
+          <ul class="xc-tools">
+            <li v-for="t in TOOLS" :key="t.name"><b>{{ t.name }}</b> {{ t.description }}</li>
+          </ul>
+          <p class="hb-note">not here yet: an mcp server and web search.</p>
+          <PlanLog :state="plan" empty="turn tools on and send a message; each plan, call and result shows here." />
+        </section>
+      </HbFold>
     </template>
     <template #detail>
+      <AppParts app="chat" />
       <p class="hb-note">memory: keyword and vector recall in a wasm core, kept in this browser's storage. sources are cut into parts and kept as documents, which cleanup never drops. the persona goes first, then memory, then notes, then rules; the last parts drop when a request runs out of room.</p>
     </template>
   </HbConversationLayout>

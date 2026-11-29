@@ -28,7 +28,7 @@ try {
     modes: [...document.querySelectorAll('.hb-seg button')].filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()).filter((t) => ['short', 'normal', 'deep'].includes(t)),
   }))
   if (first.name !== 'say something') fail(`empty state: ${first.name}`)
-  if (first.tabs.join(',') !== 'chats,memory,persona,reply,tools') fail(`rack tabs: ${first.tabs.join(', ')}`)
+  if (first.tabs.join(',') !== 'chats,memory,settings') fail(`rack tabs: ${first.tabs.join(', ')}`)
   if (first.modes.length) fail(`modes in first view: ${first.modes.join(', ')}`)
   await page.waitForFunction(() => document.querySelectorAll('.hb-mempanel .hb-mem').length === 3, { timeout: 8000 }).catch(() => fail('the memory pane did not list the 3 stand in facts'))
 
@@ -53,7 +53,7 @@ try {
     return { chats: d.chats.length, turns: d.chats[0].turns.length }
   })
   if (state.turns < 2) fail(`the chat dump holds ${state.turns} turns`)
-  for (const t of ['chats', 'persona', 'reply']) {
+  for (const t of ['chats', 'settings']) {
     await page.evaluate((name) => [...document.querySelectorAll('.hb-rack [role=tab]')].find((x) => x.textContent.trim() === name).click(), t)
     await wait(150)
   }
@@ -64,9 +64,13 @@ try {
   }))
   if (!panes.persona || !panes.voice || panes.sliders !== 5) fail(`rack panes: ${JSON.stringify(panes)}`)
   // tools on: one agent turn, a plan and a recall call with its result in the log
-  await page.evaluate(() => [...document.querySelectorAll('.hb-rack [role=tab]')].find((x) => x.textContent.trim() === 'tools').click())
+  // settings folds more, voice and tools; the detail fold names clevis and its parts
+  const folds = await page.$$eval('.hb-rack-pane:not([hidden]) details > summary', (x) => x.map((e) => e.textContent.trim()))
+  for (const f of ['more', 'voice', 'tools']) if (!folds.some((t) => t.includes(f))) fail(`settings lacks the ${f} fold: ${folds.join(', ')}`)
+  const parts = await page.evaluate(() => { const b = document.querySelector('[data-app-parts]'); return b ? { original: b.textContent.includes('clevis'), links: b.querySelectorAll('a[href*="/parts/"]').length } : null })
+  if (!parts || !parts.original || parts.links < 8) fail(`made from block: ${JSON.stringify(parts)}`)
   const listed = await page.evaluate(() => document.querySelectorAll('.xc-tools li').length)
-  if (listed < 4) fail(`the tools tab lists ${listed} tools`)
+  if (listed < 4) fail(`the tools fold lists ${listed} tools`)
   await page.evaluate(() => { window.hbExplorer.useTools.value = true })
   await wait(100)
   await page.evaluate(() => window.hbExplorer.sample())
@@ -74,7 +78,7 @@ try {
   if (!/recall/.test(step) || !/petg/.test(step)) fail(`tools on: the call reads ${step}`)
   await page.waitForFunction(() => [...document.querySelectorAll('.hb-msg')].some((m) => m.textContent.includes('you print in petg')), { timeout: 5000 }).catch(() => fail('tools on: the agent reply did not show'))
   if (errors.length) fail(`page errors: ${errors.join(' | ')}`)
-  console.log(`smoke-x-chat: ok. empty state, 5 rack tabs with chats first, a streamed stand in reply with "${used}", a recall trace, a note added (4 items), ${state.chats} chat with ${state.turns} turns in the dump, persona, voice and 5 reply sliders, ${listed} tools and an agent turn logging "${step.slice(0, 60)}" (measured, ?stub, no weights)`)
+  console.log(`smoke-x-chat: ok. empty state, 3 rack tabs with chats first, settings folding more, voice and tools, the made from block, a streamed stand in reply with "${used}", a recall trace, a note added (4 items), ${state.chats} chat with ${state.turns} turns in the dump, persona, voice and 5 reply sliders, ${listed} tools and an agent turn logging "${step.slice(0, 60)}" (measured, ?stub, no weights)`)
 } finally {
   await chrome.close()
   server.close()
