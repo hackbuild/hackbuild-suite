@@ -16,7 +16,7 @@ export interface MadeFrom {
 export function madeFrom(source: string, packages: readonly string[]): MadeFrom {
   const found = new Set<string>()
   for (const [view, facts] of Object.entries(VIEWS)) {
-    if (new RegExp(`<${kebab(view)}\\b`).test(source)) found.add(view)
+    if (new RegExp(`<${kebab(view)}\\b`).test(source) || new RegExp(`<${view}\\b`).test(source)) found.add(view)
     if (facts.mount && new RegExp(`\\b${facts.mount}\\(`).test(source)) found.add(view)
   }
   for (const [tag, view] of Object.entries(TAGS)) if (new RegExp(`<${tag}\\b`).test(source)) found.add(view)
@@ -27,4 +27,12 @@ export function madeFrom(source: string, packages: readonly string[]): MadeFrom 
   })
   const viewPkgs = new Set(Object.values(VIEWS).map((v) => v.pkg))
   return { parts, libraries: packages.filter((p) => !viewPkgs.has(p)) }
+}
+
+/** The @hackbuild and three packages a source imports, in order of first use. */
+export function importsOf(source: string): string[] {
+  const out: string[] = []
+  for (const m of source.matchAll(/from\s+['"]((?:@hackbuild\/[\w-]+)|three)(?:\/[^'"]*)?['"]/g)) if (!out.includes(m[1]!)) out.push(m[1]!)
+  for (const m of source.matchAll(/import\(\s*['"]((?:@hackbuild\/[\w-]+)|three)(?:\/[^'"]*)?['"]\s*\)/g)) if (!out.includes(m[1]!)) out.push(m[1]!)
+  return out
 }

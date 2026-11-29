@@ -15,7 +15,8 @@ import { MEMORY_WASM_BASE64 } from '@hackbuild/memory/inline'
 import { SegmentCutter, type Engine } from '@hackbuild/speak'
 import { characterStage, type CharacterStageHandle, type Speech, type Verb } from '@hackbuild/motion-views/vanilla'
 import { AvatarDrop } from '@hackbuild/motion-views/vue'
-import { HbGateCheck, HbMicButton, HbRack, HbSelect, HbSlider, HbToggleRow } from '@virgilvox/hackbuild-ui'
+import { HbFold, HbGateCheck, HbMicButton, HbRack, HbSelect, HbSlider, HbToggleRow } from '@virgilvox/hackbuild-ui'
+import AppParts from '../../docs/AppParts.vue'
 import { chipPick } from '../../shell/chip'
 import { cloneOwnVoice, HUMAN_CLIPS, HUMAN_GLB } from '../../shell/dog'
 import { FLAWS, LENGTHS, brain as makeBrain, type BrainSettings } from './brain'
@@ -25,7 +26,9 @@ const STUB = new URLSearchParams(location.search).has('stub')
 const hooks: { env?: Env; loaderFor?: (job: Job) => Loader } = {}
 
 const SYSTEM = 'you are a person living in a 3d body inside a browser tab. you talk like yourself, not like an assistant. keep to what you know; when a note from memory fits, use it.'
-const TABS = [{ id: 'talk', label: 'talk' }, { id: 'memory', label: 'memory' }, { id: 'voice', label: 'voice' }, { id: 'body', label: 'body' }, { id: 'brain', label: 'brain' }]
+// three tabs (docs plan): talk and memory are whole panels; voice, body,
+// brain and data are folds of setup, each thin on its own
+const TABS = [{ id: 'talk', label: 'talk' }, { id: 'memory', label: 'memory' }, { id: 'setup', label: 'setup' }]
 
 // --- model picks: brain, voice, memory; each loads only when pressed
 const loader = (job: Job) => hooks.loaderFor?.(job) ?? jobLoader(job)
@@ -319,46 +322,50 @@ onBeforeUnmount(() => {
             <ModelSelect v-if="embedPick" job="embed" :pick="embedPick" variant="line" :go="false" />
           </section>
         </template>
-        <template #voice>
+        <template #setup>
           <section class="hb-panel sx-x-pad">
-            <HbToggleRow v-model="speakReplies" label="speak replies" />
-            <HbToggleRow v-model="early" label="start speaking while it writes" description="faster with webgpu" />
-            <ModelSelect v-if="voicePick" job="voice" :pick="voicePick" variant="line" :go="false" />
-            <h3 class="hb-panel-hd">clone a voice</h3>
-            <VoiceClone :speaker="voice" :can="canCloneNow" />
-            <p v-if="voiceNote" class="hb-note" role="status">{{ voiceNote }}</p>
-            <p v-if="!withVoice" class="hb-note">woken with no voice. load one here and he speaks.</p>
-          </section>
-        </template>
-        <template #body>
-          <section class="hb-panel sx-x-pad">
-            <AvatarDrop :options="dropOptions" @use="useBody" />
-            <p class="sx-x-row">
-              <button type="button" class="hb-btn" @click="stage?.turn()">turn around</button>
-              <button v-if="bodyLoaded" type="button" class="hb-btn" @click="placeholder">back to the stand in</button>
-              <button v-else-if="!STUB" type="button" class="hb-btn" @click="wearOwn">his own body</button>
-            </p>
-            <p class="hb-note">{{ bodyName }}</p>
-          </section>
-        </template>
-        <template #brain>
-          <section class="hb-panel sx-x-pad">
-            <ModelSelect v-if="brainPick" job="chat" :pick="brainPick" variant="line" :go="false" />
-            <h3 class="hb-panel-hd">who he is</h3>
-            <PersonaRack :rack="rack" />
-            <HbSlider v-model="settings.temperature" label="temperature" :min="0" :max="1.5" :step="0.05" :format="(v: number) => v.toFixed(2)" />
-            <label class="hb-field"><span class="hb-label">who is he talking to</span><HbSelect v-model="settings.register" :options="REGISTERS" /></label>
-            <HbSlider v-model="settings.length" label="reply length" :min="0" :max="3" :step="1" :format="(v: number) => LENGTHS[v] ?? ''" />
-            <HbSlider v-model="settings.flaws" label="typos and flaws" :min="0" :max="2" :step="1" :format="(v: number) => FLAWS[v] ?? ''" />
-            <p class="hb-note">flaws land in what you read only. the voice and his memory of the chat stay clean.</p>
-            <h3 class="hb-panel-hd">data</h3>
-            <SessionMenu :list="list" />
-            <p class="sx-x-row">
-              <button type="button" class="hb-btn hb-btn-danger" @click="forget">forget everything cached here</button>
-            </p>
+            <HbFold summary="voice" persist-key="x-character-voice">
+              <div class="sx-x-pad">
+                <HbToggleRow v-model="speakReplies" label="speak replies" />
+                <HbToggleRow v-model="early" label="start speaking while it writes" description="faster with webgpu" />
+                <ModelSelect v-if="voicePick" job="voice" :pick="voicePick" variant="line" :go="false" />
+                <VoiceClone :speaker="voice" :can="canCloneNow" />
+                <p v-if="voiceNote" class="hb-note" role="status">{{ voiceNote }}</p>
+                <p v-if="!withVoice" class="hb-note">woken with no voice. load one here and he speaks.</p>
+              </div>
+            </HbFold>
+            <HbFold summary="body" persist-key="x-character-body">
+              <div class="sx-x-pad">
+                <AvatarDrop :options="dropOptions" @use="useBody" />
+                <p class="sx-x-row">
+                  <button type="button" class="hb-btn" @click="stage?.turn()">turn around</button>
+                  <button v-if="bodyLoaded" type="button" class="hb-btn" @click="placeholder">back to the stand in</button>
+                  <button v-else-if="!STUB" type="button" class="hb-btn" @click="wearOwn">his own body</button>
+                </p>
+                <p class="hb-note">{{ bodyName }}</p>
+              </div>
+            </HbFold>
+            <HbFold summary="brain" persist-key="x-character-brain">
+              <div class="sx-x-pad">
+                <ModelSelect v-if="brainPick" job="chat" :pick="brainPick" variant="line" :go="false" />
+                <PersonaRack :rack="rack" />
+                <HbSlider v-model="settings.temperature" label="temperature" :min="0" :max="1.5" :step="0.05" :format="(v: number) => v.toFixed(2)" />
+                <label class="hb-field"><span class="hb-label">who is he talking to</span><HbSelect v-model="settings.register" :options="REGISTERS" /></label>
+                <HbSlider v-model="settings.length" label="reply length" :min="0" :max="3" :step="1" :format="(v: number) => LENGTHS[v] ?? ''" />
+                <HbSlider v-model="settings.flaws" label="typos and flaws" :min="0" :max="2" :step="1" :format="(v: number) => FLAWS[v] ?? ''" />
+                <p class="hb-note">flaws land in what you read only. the voice and his memory of the chat stay clean.</p>
+              </div>
+            </HbFold>
+            <HbFold summary="data" persist-key="x-character-data">
+              <div class="sx-x-pad">
+                <SessionMenu :list="list" />
+                <p class="sx-x-row"><button type="button" class="hb-btn hb-btn-danger" @click="forget">forget everything cached here</button></p>
+              </div>
+            </HbFold>
           </section>
         </template>
         <template #detail>
+          <AppParts app="character" />
           <p class="hb-note">live2d models, a physics humanoid and text to motion are not in the libraries yet. bodies load from vrm, glb, gltf and fbx.</p>
         </template>
       </HbRack>

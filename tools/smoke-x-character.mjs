@@ -35,7 +35,7 @@ try {
   await page.click('.hb-gate-go')
   await page.waitForSelector('.hb-rack [role=tab]', { timeout: 8000 }).catch(async () => fail(`waking did not open the rack: ${await page.$eval('.hb-gate-card', (c) => c.textContent)}`))
   const tabs = await page.$$eval('.hb-rack [role=tab]', (t) => t.map((x) => x.textContent.trim()))
-  if (tabs.join(' ') !== 'talk memory voice body brain') fail(`tabs: ${tabs.join(', ')}`)
+  if (tabs.join(' ') !== 'talk memory setup') fail(`tabs: ${tabs.join(', ')}`)
 
   // memory: add a note, find it
   const tab = (name) => page.evaluate((n) => [...document.querySelectorAll('.hb-rack [role=tab]')].find((t) => t.textContent.trim() === n).click(), name)
@@ -63,21 +63,23 @@ try {
   await tab('memory')
   if (!(await page.$('.hb-rack-pane:not([hidden]) .hb-mem.is-used'))) fail('memory does not mark what the last reply used')
 
-  // the brain and body tabs carry their controls
-  await tab('brain')
+  // setup holds voice, body, brain and data as folds
+  await tab('setup')
   const brain = await page.$eval('.hb-rack-pane:not([hidden])', (p) => p.textContent)
-  for (const w of ['temperature', 'who is he talking to', 'reply length', 'typos and flaws', 'forget everything cached here', 'shop hand', 'import chats', 'save as markdown']) if (!brain.includes(w)) fail(`brain tab lacks ${w}`)
+  for (const w of ['temperature', 'who is he talking to', 'reply length', 'typos and flaws', 'forget everything cached here', 'shop hand', 'import chats', 'save as markdown']) if (!brain.includes(w)) fail(`setup lacks ${w}`)
   // a preset loads in one press
   await page.evaluate(() => [...document.querySelectorAll('.hb-rack-pane:not([hidden]) [data-load]')].find((b) => b.textContent.trim() === 'shop hand').click())
   const name = await page.$eval('.hb-rack-pane:not([hidden]) #pr-name', (i) => i.value)
   if (name !== 'shop hand') fail(`preset did not load: ${name}`)
-  await tab('body')
-  if (!(await page.$('.hb-rack-pane:not([hidden]) input[type=file], .hb-rack-pane:not([hidden]) .hb-btn'))) fail('body tab has no drop')
-  await tab('voice')
-  const v = await page.$eval('.hb-rack-pane:not([hidden])', (p) => p.textContent)
-  for (const w of ['speak replies', 'start speaking while it writes', 'clone a voice']) if (!v.includes(w)) fail(`voice tab lacks ${w}`)
+  if (!(await page.$('.hb-rack-pane:not([hidden]) .hb-dropzone'))) fail('setup has no body drop')
+  const folds = await page.$$eval('.hb-rack-pane:not([hidden]) details > summary', (x) => x.map((e) => e.textContent.trim()))
+  for (const f of ['voice', 'body', 'brain', 'data']) if (!folds.some((t) => t.includes(f))) fail(`setup lacks the ${f} fold: ${folds.join(', ')}`)
+  for (const w of ['speak replies', 'start speaking while it writes', 'clone']) if (!brain.includes(w)) fail(`setup lacks ${w}`)
+  // the detail fold names the original and links every part to its page
+  const parts = await page.evaluate(async () => { await new Promise((r) => setTimeout(r, 300)); const b = document.querySelector('[data-app-parts]'); return b ? { original: b.textContent.includes('ferrule'), links: [...b.querySelectorAll('a[href*="/parts/"]')].length } : null })
+  if (!parts || !parts.original || parts.links < 6) fail(`made from block: ${JSON.stringify(parts)}`)
   if (errors.length) fail(`console errors:\n${errors.join('\n')}`)
-  console.log(`smoke-x-character: ok. gate with ${gate.checks.length} checks and one pink (${gate.pink[0]}), woken on stand ins, ${tabs.length} tabs, a note added and found by the memory pane, a preset loaded, the session menu, a streamed reply with the memory it used, spoken on the stage (measured)`)
+  console.log(`smoke-x-character: ok. gate with ${gate.checks.length} checks and one pink (${gate.pink[0]}), woken on stand ins, ${tabs.length} tabs (setup folds voice, body, brain, data), the made from block with ${parts.links} parts, a note added and found by the memory pane, a preset loaded, the session menu, a streamed reply with the memory it used, spoken on the stage (measured)`)
 } finally {
   await chrome.close()
   server.close?.()

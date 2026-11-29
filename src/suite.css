@@ -127,3 +127,10 @@ html, body, #app { height: 100%; margin: 0; }
 .sx-recipes a:hover { color: var(--hb-pink); }
 .sx-recipes span { font-size: 12px; color: var(--hb-ink-3); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (pointer: coarse) { .sx-recipes a, .sx-pcard-links a, .sx-pcard-name { display: inline-flex; align-items: center; min-height: 44px; } }
+
+/* an app's made from block, in its detail fold */
+.sx-app-parts { display: grid; gap: 6px; }
+.sx-app-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; font-size: 12px; }
+.sx-app-links a { color: var(--hb-ink); }
+.sx-app-links a:hover { color: var(--hb-pink); }
+@media (pointer: coarse) { .sx-app-links a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; } }
