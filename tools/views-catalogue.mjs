@@ -169,7 +169,7 @@ views.Yard = { pkg: '@hackbuild/agents-views', doc: yardDoc ? docText(yardDoc[1]
 // the library pages: each library's main options, read from its source
 const LIBS = [
   { pkg: '@hackbuild/avatar', repo: 'hackbuild-motion', dir: 'packages/avatar', ifaces: ['LoadOptions'] },
-  { pkg: '@hackbuild/retarget', repo: 'hackbuild-motion', dir: 'packages/retarget', ifaces: [] },
+  { pkg: '@hackbuild/retarget', repo: 'hackbuild-motion', dir: 'packages/retarget', ifaces: ['Skeleton', 'Clip'] },
   { pkg: '@hackbuild/ik', repo: 'hackbuild-motion', dir: 'packages/ik', ifaces: ['ChainOptions'] },
   { pkg: '@hackbuild/gait', repo: 'hackbuild-motion', dir: 'packages/gait', ifaces: ['SteerParams'] },
   { pkg: '@hackbuild/lipsync', repo: 'hackbuild-motion', dir: 'packages/lipsync', ifaces: ['LipSyncOptions'] },

@@ -8,7 +8,7 @@
 // switch; exports appear once there is a mask, one png per object included.
 //   npm run build && node tools/smoke-x-masks.mjs [--shots <dir>]
 import { existsSync, mkdirSync } from 'node:fs'
-import { launch, serveDir } from './browse.mjs'
+import { launch, serveDir, settled } from './browse.mjs'
 
 if (!existsSync('dist/hosted/index.html')) throw new Error('no hosted build: run npm run build first')
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null
@@ -23,7 +23,8 @@ try {
   page.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push(m.text()) })
   page.on('pageerror', (e) => errors.push(String(e)))
   await page.setViewport({ width: 1440, height: 900 })
-  await page.goto(`${server.base}?stub#/x/masks`, { waitUntil: 'load' })
+  await page.goto(`${server.base}?stub#/apps/masks`, { waitUntil: 'load' })
+  await settled(page)
   await page.waitForSelector('.hb-lay-empty .hb-btn-go', { timeout: 10000 }).catch(() => fail('no empty picture with its pink action'))
   await wait(400)
   if (shots) await page.screenshot({ path: `${shots}/x-masks-empty-1440.png` })

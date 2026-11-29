@@ -40,6 +40,10 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
       g.beginPath();
       trail.forEach(([x, z], k) => (k ? g.lineTo(...px(x, z)) : g.moveTo(...px(x, z))));
       g.stroke();
+      g.beginPath();
+      g.arc(...px(root.x, root.z), 9 * devicePixelRatio, 0, Math.PI * 2);
+      g.fillStyle = "#1a1a1a";
+      g.fill();
       const paws = gait.motorState().contacts;
       paws.forEach((down, i) => {
         g.fillStyle = down ? "#fe0386" : "#d9d0bd";

@@ -7,7 +7,7 @@
 // the 3d views open; the 3mf, stl zip and faces png come out non empty.
 //   npm run build && node tools/smoke-x-relief.mjs [--shots <dir>]
 import { existsSync, mkdirSync } from 'node:fs'
-import { launch, serveDir } from './browse.mjs'
+import { launch, serveDir, settled } from './browse.mjs'
 
 if (!existsSync('dist/hosted/index.html')) throw new Error('no hosted build: run npm run build first')
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null
@@ -45,7 +45,8 @@ try {
   page.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push(m.text()) })
   page.on('pageerror', (e) => errors.push(String(e)))
   await page.setViewport({ width: 1440, height: 900 })
-  await page.goto(`${server.base}?stub#/x/relief`, { waitUntil: 'load' })
+  await page.goto(`${server.base}?stub#/apps/relief`, { waitUntil: 'load' })
+  await settled(page)
   await page.waitForSelector('.hb-lay-drop .hb-btn-go', { timeout: 10000 }).catch(() => fail('no empty canvas with its pink action'))
   await page.waitForFunction(() => [...document.querySelectorAll('.hb-btn-go')].some((b) => b.checkVisibility()), { timeout: 10000 }).catch(() => fail('the pink action is not visible'))
   await wait(300)

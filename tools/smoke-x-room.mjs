@@ -7,7 +7,7 @@
 // waking on a preset loads its stand ins so the brain decides in json.
 //   npm run build && node tools/smoke-x-room.mjs
 import { existsSync } from 'node:fs'
-import { launch, serveDir } from './browse.mjs'
+import { launch, serveDir, settled } from './browse.mjs'
 
 if (!existsSync('dist/hosted/index.html')) throw new Error('no hosted build: run npm run build first')
 const server = await serveDir('dist/hosted')
@@ -22,7 +22,8 @@ try {
   await page.setViewport({ width: 1440, height: 900 })
   const open = async (n) => {
     await page.goto('about:blank')
-    await page.goto(`${server.base}?stub#/x/room`, { waitUntil: 'load' })
+    await page.goto(`${server.base}?stub#/apps/room`, { waitUntil: 'load' })
+    await settled(page)
     await page.waitForSelector('.hb-gate-card select', { timeout: 10000 }).catch(() => fail(`no gate with a preset select on open ${n}`))
   }
   await open(1)

@@ -1016,7 +1016,8 @@
       {
        "name": "manager",
        "type": "LoadingManager",
-       "required": false
+       "required": false,
+       "doc": "A three.js loading manager for the file and its textures; default the one `files` carries, else three's own."
       },
       {
        "name": "files",
@@ -1033,20 +1034,81 @@
       {
        "name": "repair",
        "type": "RepairOptions | false",
-       "required": false
+       "required": false,
+       "doc": "Material fixes after load (cutout alpha, double sided meshes, broken textures); false skips them. Default on."
       },
       {
        "name": "normalize",
        "type": "NormalizeOptions",
-       "required": false
+       "required": false,
+       "doc": "How a humanoid is brought to the shared rig: head height, T pose arms, straight legs, unit."
       }
      ]
     }
    ]
   },
   "@hackbuild/retarget": {
-   "source": "https://github.com/hackbuild/hackbuild-motion/tree/main/packages/retarget/src",
-   "tables": []
+   "source": "https://github.com/hackbuild/hackbuild-motion/blob/main/packages/retarget/src/index.ts",
+   "tables": [
+    {
+     "name": "Skeleton",
+     "rows": [
+      {
+       "name": "names",
+       "type": "string[]",
+       "required": true,
+       "doc": "Joint names, in joint order; humanoid names map to the shared rig."
+      },
+      {
+       "name": "parents",
+       "type": "Int32Array",
+       "required": true,
+       "doc": "Parent index per joint, -1 for a root."
+      },
+      {
+       "name": "restT",
+       "type": "Float64Array",
+       "required": true,
+       "doc": "Rest translation `x y z` per joint."
+      },
+      {
+       "name": "restR",
+       "type": "Float64Array",
+       "required": true,
+       "doc": "Rest rotation `x y z w` per joint."
+      }
+     ]
+    },
+    {
+     "name": "Clip",
+     "rows": [
+      {
+       "name": "times",
+       "type": "Float64Array",
+       "required": true,
+       "doc": "Frame times in seconds, one per frame."
+      },
+      {
+       "name": "rotations",
+       "type": "Float64Array",
+       "required": true,
+       "doc": "`frames x joints x 4`."
+      },
+      {
+       "name": "translations",
+       "type": "Float64Array",
+       "required": true,
+       "doc": "`frames x joints x 3`."
+      },
+      {
+       "name": "moves",
+       "type": "Uint8Array",
+       "required": true,
+       "doc": "1 for joints whose translation is keyed."
+      }
+     ]
+    }
+   ]
   },
   "@hackbuild/ik": {
    "source": "https://github.com/hackbuild/hackbuild-motion/blob/main/packages/ik/src/index.ts",
@@ -1057,12 +1119,14 @@
       {
        "name": "iterations",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "Most solver passes before it stops. Default 32."
       },
       {
        "name": "tolerance",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "Stop once the end is this close to the target, meters. Default 0.0001."
       }
      ]
     }
@@ -1077,32 +1141,38 @@
       {
        "name": "speed",
        "type": "number",
-       "required": true
+       "required": true,
+       "doc": "Cruise speed, m/s; it slows when facing away from the goal and on the last metre. Default 1.6."
       },
       {
        "name": "stopDistance",
        "type": "number",
-       "required": true
+       "required": true,
+       "doc": "Within this distance of the goal it stops and reports arrived, meters. Default 0.3."
       },
       {
        "name": "clearance",
        "type": "number",
-       "required": true
+       "required": true,
+       "doc": "Margin kept outside each obstacle's radius, meters. Default 0.3."
       },
       {
        "name": "influence",
        "type": "number",
-       "required": true
+       "required": true,
+       "doc": "How far past the clearance an obstacle starts to push, and how far inside the fence the fence does, meters. Default 1.6."
       },
       {
        "name": "turnSlow",
        "type": "number",
-       "required": true
+       "required": true,
+       "doc": "Turn rate cap at a walk (1.5 m/s and under), rad/s. Default 3.2."
       },
       {
        "name": "turnFast",
        "type": "number",
-       "required": true
+       "required": true,
+       "doc": "Turn rate cap at a run (4.5 m/s and over), rad/s; blended in between. Default 1.6."
       },
       {
        "name": "fence",
@@ -1136,12 +1206,13 @@
        "name": "rise",
        "type": "number",
        "required": false,
-       "doc": "Rise and fall half-lives of the output, seconds. Defaults 0.02 and 0.06."
+       "doc": "Rise half-life of the output, seconds. Default 0.02."
       },
       {
        "name": "fall",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "Fall half-life of the output, seconds. Default 0.06."
       },
       {
        "name": "gate",
@@ -1174,17 +1245,20 @@
       {
        "name": "config",
        "type": "Partial<MatchConfig>",
-       "required": false
+       "required": false,
+       "doc": "Feature layout and search settings: trajectory sample times, feature weights, ignore window, box sizes."
       },
       {
        "name": "params",
        "type": "Partial<MatcherParams>",
-       "required": false
+       "required": false,
+       "doc": "Search interval, inertialization and trajectory halflives, and the improvement a jump needs. Defaults 0.1 s, 0.1 s, 0.25 s and 0.05."
       },
       {
        "name": "start",
        "type": "{ clip?: number; frame?: number; x?: number; z?: number; yaw?: number }",
-       "required": false
+       "required": false,
+       "doc": "Where it starts: clip and frame in the set, root position x, z in meters and yaw in radians. Default all 0."
       },
       {
        "name": "capabilities",
@@ -1205,12 +1279,14 @@
       {
        "name": "manifest",
        "type": "Source | Manifest",
-       "required": true
+       "required": true,
+       "doc": "The weights' JSON manifest: a URL, its bytes, a File, or the parsed object."
       },
       {
        "name": "bin",
        "type": "Source",
-       "required": true
+       "required": true,
+       "doc": "The weights' binary: a URL, its bytes, or a File or Blob."
       },
       {
        "name": "sha256",
@@ -1233,7 +1309,8 @@
       {
        "name": "fetch",
        "type": "typeof fetch",
-       "required": false
+       "required": false,
+       "doc": "The fetch used for URL sources; default the global one."
       }
      ]
     },
@@ -1271,7 +1348,8 @@
       {
        "name": "rng",
        "type": "Rng",
-       "required": true
+       "required": true,
+       "doc": "the random source; seededRng(n) gives the same run every time"
       },
       {
        "name": "size",
@@ -1288,17 +1366,20 @@
       {
        "name": "maxPuffs",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "most puffs alive at once; the oldest go first (default 600)"
       },
       {
        "name": "puffLife",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "seconds a puff lives (default 14)"
       },
       {
        "name": "bounds",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "puffs past this half extent are dropped, metres (default 17)"
       },
       {
        "name": "puffRate",
@@ -1309,17 +1390,20 @@
       {
        "name": "wind",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "wind speed, m/s (default 0.7)"
       },
       {
        "name": "meander",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "how much the wind swings, 0 steady to 1 (default 0.35)"
       },
       {
        "name": "windHeading",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "mean wind heading, rad from +x (default 0.4)"
       }
      ]
     },
@@ -1329,7 +1413,8 @@
       {
        "name": "rng",
        "type": "Rng",
-       "required": true
+       "required": true,
+       "doc": "the random source; seededRng(n) gives the same run every time"
       },
       {
        "name": "halfFov",
@@ -1340,32 +1425,38 @@
       {
        "name": "rangePerSize",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "metres of range per metre of object size (default 120)"
       },
       {
        "name": "motionGain",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "a moving object is seen this many times further (default 1.5)"
       },
       {
        "name": "motionSpeed",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "above this speed an object counts as moving, m/s (default 0.2)"
       },
       {
        "name": "nightFloor",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "share of the range left at full night, 0 to 1 (default 0.35)"
       },
       {
        "name": "forgetAfter",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "a remembered percept is forgotten after this many seconds unseen (default 240)"
       },
       {
        "name": "drift",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "metres of memory error per square root of a minute unseen (default 0.25)"
       }
      ]
     }
@@ -1380,17 +1471,20 @@
       {
        "name": "rng",
        "type": "Rng",
-       "required": true
+       "required": true,
+       "doc": "the random source; seededRng(n) gives the same run every time"
       },
       {
        "name": "options",
        "type": "readonly B[]",
-       "required": true
+       "required": true,
+       "doc": "the acts it chooses between"
       },
       {
        "name": "start",
        "type": "B",
-       "required": false
+       "required": false,
+       "doc": "the act it starts in (default the first)"
       },
       {
        "name": "temperature",
@@ -1407,27 +1501,32 @@
       {
        "name": "dwellMu",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "how long an act is held before it looks again: ex-Gaussian mean, seconds (default 5)"
       },
       {
        "name": "dwellTau",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "the dwell's long tail, seconds (default 7)"
       },
       {
        "name": "reactMu",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "reaction latency to a better option: ex-Gaussian mean, seconds (default 0.3)"
       },
       {
        "name": "reactTau",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "the latency's tail, seconds (default 0.3)"
       },
       {
        "name": "reactMargin",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "a reactive switch needs a score this much above the current act's (default 0.05)"
       },
       {
        "name": "sample",
@@ -1449,27 +1548,32 @@
       {
        "name": "rng",
        "type": "Rng",
-       "required": true
+       "required": true,
+       "doc": "the random source; seededRng(n) gives the same run every time"
       },
       {
        "name": "actions",
        "type": "readonly A[]",
-       "required": true
+       "required": true,
+       "doc": "the acts a cue can call"
       },
       {
        "name": "alpha",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "learning rate (default 0.35)"
       },
       {
        "name": "theta",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "associability rate: how fast attention to a cue follows its surprise (default 0.3)"
       },
       {
        "name": "traceSeconds",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "eligibility trace time constant: how long after a cue a reward still credits it, seconds (default 1.2)"
       },
       {
        "name": "inhibitionDecay",
@@ -1480,7 +1584,8 @@
       {
        "name": "offerRate",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "how fast rewarded acts get offered unasked (default 0.5)"
       },
       {
        "name": "ignore",
@@ -1491,17 +1596,20 @@
       {
        "name": "cueMu",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "latency from cue to act: ex-Gaussian mean, seconds (default 0.45)"
       },
       {
        "name": "cueTau",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "the latency's tail, seconds (default 0.45)"
       },
       {
        "name": "noise",
        "type": "boolean",
-       "required": false
+       "required": false,
+       "doc": "false removes non compliance and latency (the canned path)"
       }
      ]
     }
@@ -1516,17 +1624,20 @@
       {
        "name": "distance",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "how far behind the target the camera sits, metres (default 4)"
       },
       {
        "name": "minDistance",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "the closest an occluder may pull it in, metres (default 0.6)"
       },
       {
        "name": "pitch",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "the camera's angle above level on its orbit round the target, rad (default 0.35)"
       },
       {
        "name": "lookHeight",
@@ -1543,7 +1654,8 @@
       {
        "name": "yawSmoothing",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "how fast the camera swings round behind the target, per second (default 4)"
       },
       {
        "name": "backoff",
@@ -1576,7 +1688,8 @@
       {
        "name": "stopDist",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "within this distance of the goal it stops, m (default 0.3)"
       },
       {
        "name": "holdSide",
@@ -1617,7 +1730,8 @@
       {
        "name": "stallWindow",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "see `stallDist` (s, default 2)"
       },
       {
        "name": "sideStep",
@@ -1651,12 +1765,14 @@
       {
        "name": "stepUp",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "the highest ledge a body steps up onto, m (default 0.36)"
       },
       {
        "name": "maxSubsteps",
        "type": "number",
-       "required": false
+       "required": false,
+       "doc": "most substeps per step; a long step is cut into this many at most (default 6)"
       },
       {
        "name": "substepLength",
@@ -1677,7 +1793,8 @@
       {
        "name": "scenarios",
        "type": "Scenario[]",
-       "required": true
+       "required": true,
+       "doc": "the runs, in order: name, seed, sim seconds, actions, probes and checks"
       },
       {
        "name": "makeSim",
@@ -1700,7 +1817,8 @@
       {
        "name": "date",
        "type": "string",
-       "required": false
+       "required": false,
+       "doc": "the report's date line (default today, as yyyy-mm-dd)"
       },
       {
        "name": "onResult",

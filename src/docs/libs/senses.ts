@@ -14,11 +14,11 @@ export default async function mount(host: HTMLElement) {
   const bowl = { id: 0, x: 0, z: 6, strength: 1 };
   let field: OdourField, sniffer: Sniffer, tracker: Tracker, dog: { x: number; z: number; heading: number }, trail: [number, number][], t: number, arrived: boolean, rest: number;
   const reset = () => {
-    // wind from the bowl toward the dog's corner
-    field = new OdourField({ rng, windHeading: -Math.PI / 2 });
+    // a steady wind from the bowl toward the dog: a plume he can cast across and follow up
+    field = new OdourField({ rng, windHeading: -Math.PI / 2, wind: 1, meander: 0.05 });
     sniffer = new Sniffer({ rng });
     tracker = new Tracker({ rng });
-    dog = { x: -3 + 6 * rng(), z: -1, heading: 0 };
+    dog = { x: -1 + 2 * rng(), z: -1, heading: 0 };
     trail = [];
     t = 0;
     arrived = false;
@@ -30,7 +30,8 @@ export default async function mount(host: HTMLElement) {
   let raf = requestAnimationFrame(function frame() {
     canvas.width = canvas.clientWidth * devicePixelRatio;
     canvas.height = canvas.clientHeight * devicePixelRatio;
-    for (let k = 0; k < 2; k++) {
+    // three sim steps a frame: a visit takes seconds, not half a minute
+    for (let k = 0; k < 3; k++) {
       t += 1 / 60;
       field.step(1 / 60, [bowl]);
       sniffer.tick(field, 1 / 60, t, true, { x: dog.x + Math.sin(dog.heading) * 0.3, z: dog.z + Math.cos(dog.heading) * 0.3 }, { x: 0.03, z: 0 });
@@ -45,7 +46,7 @@ export default async function mount(host: HTMLElement) {
         trail.push([dog.x, dog.z]);
       }
     }
-    if (arrived && (rest += 1 / 30) > 2) reset();
+    if (arrived && (rest += 1 / 60) > 2) reset();
     g.fillStyle = "#efe9db";
     g.fillRect(0, 0, canvas.width, canvas.height);
     const n = 32;

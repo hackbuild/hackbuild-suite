@@ -139,6 +139,15 @@ const rounds = ref(6)
 const TOOLS = chatTools(() => ready)
 const book = planBook()
 const plan = shallowRef<PlanLogState>(book.state())
+// the tools log follows the open chat: another chat, or a cleared one, starts it empty
+let openChat = list.snapshot().current
+const offLog = list.subscribe((s) => {
+  if (s.current === openChat) return
+  openChat = s.current
+  book.clear()
+  plan.value = book.state()
+})
+const offCleared = list.thread.subscribe((s) => { if (!s.turns.length && plan.value.steps.length) (book.clear(), (plan.value = book.state())) })
 let engine: ChatEngine | null = null
 const setEngine = () => list.setEngine(engine && useTools.value
   ? withTools(engine, { tools: TOOLS, soul: () => persona.system([], Math.round(ctxOf() * 0.3)).text, steps: () => rounds.value, memory: () => ready, onEvent: (e) => { if (book.push(e)) plan.value = book.state() } })
@@ -192,7 +201,7 @@ onMounted(async () => {
   if (store) pick.update({ stored: await storedIds(store, jobRecords('chat')) })
 })
 onBeforeUnmount(() => {
-  offList(), offThread(), offPick(), voice.stop()
+  offList(), offThread(), offPick(), offLog(), offCleared(), voice.stop()
   list.thread.stop()
   if (chipPick.value === pick) chipPick.value = null
   mem.value?.close()

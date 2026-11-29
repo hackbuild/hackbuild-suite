@@ -21,6 +21,8 @@ export default function mount(host: HTMLElement) {
       anims: "https://hackbuild.github.io/dog-simulator/assets/anims.json",
       voice: "https://hackbuild.github.io/dog-simulator/assets/voice.wav",
       params: "",
+      // straight into the yard; the setup panel (models, mic, camera) stays behind its own button
+      setup: false,
     });
     if (gone) h.dispose();
     else yard = h;

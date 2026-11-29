@@ -72,20 +72,31 @@ try {
   if (home.recipes !== examples.length) fail(`${home.recipes} recipes, ${examples.length} examples built`)
   if (home.apps < 9) fail(`${home.apps} apps`)
   // scrolling mounts each thumbnail
-  const height = await page.evaluate(() => document.body.scrollHeight)
-  for (let y = 0; y < height; y += 500) { await page.evaluate((y) => scrollTo(0, y), y); await new Promise((r) => setTimeout(r, 250)) }
-  await new Promise((r) => setTimeout(r, 1500))
-  const thumbs = await page.evaluate(() => [...document.querySelectorAll('.sx-thumb')].map((t) => ({ drawn: [...t.querySelectorAll('.sx-thumb-live *')].some((el) => el.getBoundingClientRect().height > 4), failed: !!t.querySelector('.sx-thumb-none'), inert: t.querySelector('.sx-thumb-live')?.hasAttribute('inert') })))
-  const blank = thumbs.filter((t) => !t.drawn || t.failed).length
-  if (blank) fail(`${blank} of ${thumbs.length} thumbnails drew nothing`)
-  if (thumbs.some((t) => !t.inert)) fail('a thumbnail takes presses')
+  // each thumbnail draws while in view, and stops when it scrolls away
+  const total = await page.$$eval('.sx-thumb', (t) => t.length)
+  const drawn = new Set()
+  let inert = true
+  for (let i = 0; i < total; i++) {
+    await page.evaluate((i) => document.querySelectorAll('.sx-thumb')[i].scrollIntoView({ block: 'center' }), i)
+    await page.waitForFunction((i) => { const t = document.querySelectorAll('.sx-thumb')[i]; return [...t.querySelectorAll('.sx-thumb-live *')].some((el) => el.getBoundingClientRect().height > 4) || !!t.querySelector('.sx-thumb-none') }, { timeout: 8000 }, i).catch(() => {})
+    const t = await page.evaluate((i) => { const t = document.querySelectorAll('.sx-thumb')[i]; return { ok: [...t.querySelectorAll('.sx-thumb-live *')].some((el) => el.getBoundingClientRect().height > 4) && !t.querySelector('.sx-thumb-none'), inert: !!t.querySelector('.sx-thumb-live')?.hasAttribute('inert') } }, i)
+    if (t.ok) drawn.add(i)
+    inert &&= t.inert
+  }
+  if (drawn.size !== total) fail(`${total - drawn.size} of ${total} thumbnails drew nothing in view`)
+  if (!inert) fail('a thumbnail takes presses')
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+  await new Promise((r) => setTimeout(r, 600))
+  const stillOn = await page.evaluate(() => document.querySelectorAll('.sx-thumb')[0].querySelectorAll('.sx-thumb-live *').length)
+  if (stillOn) fail('the first thumbnail kept running out of view')
+  const thumbs = { length: total }
   // the name still opens the switcher
   await page.evaluate(() => scrollTo(0, 0))
   await page.click('[data-ux~="bar"] button')
   await page.waitForSelector('.hb-palette:not([hidden])', { timeout: 3000 }).catch(() => fail('the name did not open the switcher'))
   if (errors.length) fail(`console errors: ${errors.slice(0, 3).join(' | ')}`)
   if (off.length) fail(`requests off file://: ${off.slice(0, 3).join(' ')}`)
-  console.log(`smoke-home: ok. no modal, one ${home.barHeight} px bar with the name and the menu, the index marked in the nav, title, who it is for, install line, 4 layers, 7 capabilities in order, ${home.cards.length} part cards with code and readme, ${thumbs.length} live thumbnails drawn and inert, ${home.recipes} recipes, ${home.apps} apps, the switcher opens, 0 requests off file:// (measured)`)
+  console.log(`smoke-home: ok. no modal, one ${home.barHeight} px bar with the name and the menu, the index marked in the nav, title, who it is for, install line, 4 layers, 7 capabilities in order, ${home.cards.length} part cards with code and readme, ${thumbs.length} live thumbnails drawn and inert in view and stopped out of it, ${home.recipes} recipes, ${home.apps} apps, the switcher opens, 0 requests off file:// (measured)`)
 } finally {
   await chrome.close()
 }

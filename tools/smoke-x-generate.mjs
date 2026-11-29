@@ -7,7 +7,7 @@
 // and seed back; download png appears with a picture.
 //   npm run build && node tools/smoke-x-generate.mjs [--shots <dir>]
 import { existsSync, mkdirSync } from 'node:fs'
-import { launch, serveDir } from './browse.mjs'
+import { launch, serveDir, settled } from './browse.mjs'
 
 if (!existsSync('dist/hosted/index.html')) throw new Error('no hosted build: run npm run build first')
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null
@@ -22,10 +22,9 @@ try {
   page.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push(m.text()) })
   page.on('pageerror', (e) => errors.push(String(e)))
   await page.setViewport({ width: 1440, height: 900 })
-  await page.goto(`${server.base}?stub#/x/generate`, { waitUntil: 'load' })
+  await page.goto(`${server.base}?stub#/apps/generate`, { waitUntil: 'load' })
+  await settled(page)
   await page.waitForSelector('.hb-lay-empty', { timeout: 10000 }).catch(() => fail('no empty frame'))
-  // the shell may remount the page once as it restores the last route: wait out the settle
-  await wait(800)
   await page.waitForFunction(() => [...document.querySelectorAll('.hb-btn-go')].some((b) => b.checkVisibility()), { timeout: 8000 }).catch(() => fail('no pink drawn'))
   const pinks = () => page.evaluate(() => [...document.querySelectorAll('.hb-btn-go')].filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()))
   const S = (fn, a) => page.evaluate(fn, a)

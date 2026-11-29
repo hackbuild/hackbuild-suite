@@ -140,3 +140,14 @@ export async function serveDogSite(page, dir) {
   page.on('request', (r) => { if (!serve(r)) r.continue() })
   return served
 }
+
+/**
+ * Waits out the hosted site's one reload on a first visit: the cross-origin
+ * isolation worker reloads the page once so wasm threads can run
+ * (src/shell/isolation.ts). Resolves when the page is isolated and loaded,
+ * or after `ms` when isolation does not come (a single file on file://).
+ */
+export async function settled(page, ms = 15000) {
+  await page.waitForFunction(() => self.crossOriginIsolated, { timeout: ms }).catch(() => {})
+  await page.waitForFunction(() => document.readyState === 'complete', { timeout: ms })
+}

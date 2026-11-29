@@ -7,7 +7,7 @@
 // body drop, the brain settings and the voice.
 //   npm run build && node tools/smoke-x-character.mjs
 import { existsSync } from 'node:fs'
-import { launch, serveDir } from './browse.mjs'
+import { launch, serveDir, settled } from './browse.mjs'
 
 if (!existsSync('dist/hosted/index.html')) throw new Error('no hosted build: run npm run build first')
 const server = await serveDir('dist/hosted')
@@ -20,7 +20,8 @@ try {
   page.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push(m.text()) })
   page.on('pageerror', (e) => errors.push(String(e)))
   await page.setViewport({ width: 1440, height: 900 })
-  await page.goto(`${server.base}?stub#/x/character`, { waitUntil: 'load' })
+  await page.goto(`${server.base}?stub#/apps/character`, { waitUntil: 'load' })
+  await settled(page)
   await page.waitForSelector('.hb-gate-card', { timeout: 10000 }).catch(() => fail('no gate card'))
   const gate = await page.evaluate(() => ({
     pink: [...document.querySelectorAll('.hb-btn-go')].filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()),

@@ -6,7 +6,7 @@
 // the front end, and the engine tab a language and a hub repo check.
 //   npm run build && node tools/smoke-x-transcribe.mjs
 import { existsSync } from 'node:fs'
-import { launch, serveDir } from './browse.mjs'
+import { launch, serveDir, settled } from './browse.mjs'
 
 if (!existsSync('dist/hosted/index.html')) throw new Error('no hosted build: run npm run build first')
 const server = await serveDir('dist/hosted')
@@ -18,7 +18,8 @@ try {
   const page = await chrome.browser.newPage()
   page.on('pageerror', (e) => errors.push(String(e)))
   await page.setViewport({ width: 1440, height: 900 })
-  await page.goto(`${server.base}?stub#/x/transcribe`, { waitUntil: 'load' })
+  await page.goto(`${server.base}?stub#/apps/transcribe`, { waitUntil: 'load' })
+  await settled(page)
   await page.waitForNetworkIdle({ idleTime: 500, timeout: 8000 }).catch(() => {})
   await page.waitForSelector('.hb-lay-drop [data-pick]', { timeout: 10000 }).catch(() => fail('no drop zone'))
   const first = await page.evaluate(() => ({
