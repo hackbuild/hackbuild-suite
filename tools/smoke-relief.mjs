@@ -15,7 +15,7 @@ import puppeteer from 'puppeteer-core'
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const file = resolve('dist/single/index.html')
 if (!existsSync(file)) throw new Error('no single build: run npm run build:single first')
-const url = `${pathToFileURL(file).href}?stub#/image/relief`
+const url = `${pathToFileURL(file).href}?stub#/bench/image/relief`
 const profile = mkdtempSync(join(tmpdir(), 'suite-relief-'))
 const downloads = join(profile, 'downloads')
 mkdirSync(downloads)
@@ -139,7 +139,7 @@ try {
   await c2.accept([pngIn])
   const takers = await page.waitForFunction(() => { const bs = [...document.querySelectorAll('[role="dialog"] button')].map((e) => e.textContent.trim()); return bs.includes('make a relief') && bs }, { timeout: 4000 }).then((h) => h.jsonValue()).catch(() => fail('no chooser with relief for the png'))
   await page.evaluate(() => [...document.querySelectorAll('[role="dialog"] button')].find((e) => e.textContent.trim() === 'make a relief').click())
-  await page.waitForFunction((h) => location.hash !== h && location.hash.startsWith('#/image/relief'), { timeout: 5000 }, hash).catch(() => fail('the png did not open in relief'))
+  await page.waitForFunction((h) => location.hash !== h && location.hash.startsWith('#/bench/image/relief'), { timeout: 5000 }, hash).catch(() => fail('the png did not open in relief'))
   await page.waitForFunction(() => document.querySelector('.hb-islot')?.textContent.includes('96 by 64'), { timeout: 4000 }).catch(() => fail('the png did not land as the relief photo'))
 
   if (off.length) fail(`requests off file://:\n${off.join('\n')}`)

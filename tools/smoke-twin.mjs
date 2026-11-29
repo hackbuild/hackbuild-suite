@@ -52,7 +52,7 @@ async function open() {
   const cdp = await page.createCDPSession()
   await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads })
   await page.setViewport(shots ? phone : { width: 1024, height: 900 })
-  await page.goto(`${base}?stub#/character`, { waitUntil: 'load' })
+  await page.goto(`${base}?stub#/bench/character`, { waitUntil: 'load' })
   await page.waitForFunction(() => !!document.querySelector('.hb-wake'), { timeout: 10000 }).catch(() => fail('the wake gate did not show'))
   return page
 }

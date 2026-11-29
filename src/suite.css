@@ -134,3 +134,6 @@ html, body, #app { height: 100%; margin: 0; }
 .sx-app-links a { color: var(--hb-ink); }
 .sx-app-links a:hover { color: var(--hb-pink); }
 @media (pointer: coarse) { .sx-app-links a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; } }
+/* a library page's recipe fills its frame as it fills a recipe page */
+.sx-lib-recipe { height: 560px; }
+.sx-lib-recipe > .sx-doc-host > .hb-lay { height: 100%; grid-template-rows: auto minmax(0, 1fr); }

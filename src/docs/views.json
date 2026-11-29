@@ -993,5 +993,724 @@
    "events": [],
    "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/agents-views/src/yard.ts"
   }
+ },
+ "libs": {
+  "@hackbuild/avatar": {
+   "source": "https://github.com/hackbuild/hackbuild-motion/blob/main/packages/avatar/src/three.ts",
+   "tables": [
+    {
+     "name": "LoadOptions",
+     "rows": [
+      {
+       "name": "name",
+       "type": "string",
+       "required": false,
+       "doc": "File name, used to sniff when the bytes say nothing and to clean texture names."
+      },
+      {
+       "name": "path",
+       "type": "string",
+       "required": false,
+       "doc": "Resource path for relative references."
+      },
+      {
+       "name": "manager",
+       "type": "LoadingManager",
+       "required": false
+      },
+      {
+       "name": "files",
+       "type": "FileTextures",
+       "required": false,
+       "doc": "From `managerForFiles`: its manager is used, and missing color maps are filled from the dropped files."
+      },
+      {
+       "name": "vrm",
+       "type": "VrmHook",
+       "required": false,
+       "doc": "From `@hackbuild/avatar/vrm`; without it a VRM loads as plain glTF."
+      },
+      {
+       "name": "repair",
+       "type": "RepairOptions | false",
+       "required": false
+      },
+      {
+       "name": "normalize",
+       "type": "NormalizeOptions",
+       "required": false
+      }
+     ]
+    }
+   ]
+  },
+  "@hackbuild/retarget": {
+   "source": "https://github.com/hackbuild/hackbuild-motion/tree/main/packages/retarget/src",
+   "tables": []
+  },
+  "@hackbuild/ik": {
+   "source": "https://github.com/hackbuild/hackbuild-motion/blob/main/packages/ik/src/index.ts",
+   "tables": [
+    {
+     "name": "ChainOptions",
+     "rows": [
+      {
+       "name": "iterations",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "tolerance",
+       "type": "number",
+       "required": false
+      }
+     ]
+    }
+   ]
+  },
+  "@hackbuild/gait": {
+   "source": "https://github.com/hackbuild/hackbuild-motion/blob/main/packages/gait/src/index.ts",
+   "tables": [
+    {
+     "name": "SteerParams",
+     "rows": [
+      {
+       "name": "speed",
+       "type": "number",
+       "required": true
+      },
+      {
+       "name": "stopDistance",
+       "type": "number",
+       "required": true
+      },
+      {
+       "name": "clearance",
+       "type": "number",
+       "required": true
+      },
+      {
+       "name": "influence",
+       "type": "number",
+       "required": true
+      },
+      {
+       "name": "turnSlow",
+       "type": "number",
+       "required": true
+      },
+      {
+       "name": "turnFast",
+       "type": "number",
+       "required": true
+      },
+      {
+       "name": "fence",
+       "type": "number",
+       "required": true,
+       "doc": "Fence radius around the origin, 0 for none."
+      }
+     ]
+    }
+   ]
+  },
+  "@hackbuild/lipsync": {
+   "source": "https://github.com/hackbuild/hackbuild-motion/blob/main/packages/lipsync/src/index.ts",
+   "tables": [
+    {
+     "name": "LipSyncOptions",
+     "rows": [
+      {
+       "name": "lead",
+       "type": "number",
+       "required": false,
+       "doc": "Seconds the mouth leads the sound. Default 0.04 (inferred; visible speech leads audio)."
+      },
+      {
+       "name": "blend",
+       "type": "number",
+       "required": false,
+       "doc": "Coarticulation overlap in seconds. Default 0.07."
+      },
+      {
+       "name": "rise",
+       "type": "number",
+       "required": false,
+       "doc": "Rise and fall half-lives of the output, seconds. Defaults 0.02 and 0.06."
+      },
+      {
+       "name": "fall",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "gate",
+       "type": "number",
+       "required": false,
+       "doc": "Audio level below this is silence. Default 0.015."
+      },
+      {
+       "name": "gain",
+       "type": "number",
+       "required": false,
+       "doc": "Level to openness gain. Default 6."
+      },
+      {
+       "name": "strength",
+       "type": "number",
+       "required": false,
+       "doc": "Output scale, 0 to 1. Default 1."
+      }
+     ]
+    }
+   ]
+  },
+  "@hackbuild/motion-match": {
+   "source": "https://github.com/hackbuild/hackbuild-motion/blob/main/packages/motion-match/src/index.ts",
+   "tables": [
+    {
+     "name": "MatcherOptions",
+     "rows": [
+      {
+       "name": "config",
+       "type": "Partial<MatchConfig>",
+       "required": false
+      },
+      {
+       "name": "params",
+       "type": "Partial<MatcherParams>",
+       "required": false
+      },
+      {
+       "name": "start",
+       "type": "{ clip?: number; frame?: number; x?: number; z?: number; yaw?: number }",
+       "required": false
+      },
+      {
+       "name": "capabilities",
+       "type": "Partial<Capabilities>",
+       "required": false,
+       "doc": "What the clip set can do; a set without turn in place clips should say so."
+      }
+     ]
+    }
+   ]
+  },
+  "@hackbuild/motion-net": {
+   "source": "https://github.com/hackbuild/hackbuild-motion/blob/main/packages/motion-net/src/weights.ts",
+   "tables": [
+    {
+     "name": "LoadOptions",
+     "rows": [
+      {
+       "name": "manifest",
+       "type": "Source | Manifest",
+       "required": true
+      },
+      {
+       "name": "bin",
+       "type": "Source",
+       "required": true
+      },
+      {
+       "name": "sha256",
+       "type": "string",
+       "required": false,
+       "doc": "Expected SHA-256 of the binary in hex; checked when given."
+      },
+      {
+       "name": "onLicence",
+       "type": "(text: string) => void",
+       "required": false,
+       "doc": "Receives the licence line on the first load in this page; console.info otherwise."
+      },
+      {
+       "name": "onProgress",
+       "type": "(loaded: number, total: number) => void",
+       "required": false,
+       "doc": "Download progress for URL sources, bytes so far and total (0 when unknown)."
+      },
+      {
+       "name": "fetch",
+       "type": "typeof fetch",
+       "required": false
+      }
+     ]
+    },
+    {
+     "name": "PredictorOptions",
+     "rows": [
+      {
+       "name": "worker",
+       "type": "boolean | \"auto\"",
+       "required": false,
+       "doc": "\"auto\" tries a worker and falls back to the page; true insists on a worker; false runs in the page."
+      },
+      {
+       "name": "wasm",
+       "type": "URL | string | ArrayBuffer | ArrayBufferView",
+       "required": true,
+       "doc": "The wasm: a URL or bytes. Defaults to the base64 copy shipped in the package."
+      },
+      {
+       "name": "workerTimeoutMs",
+       "type": "number",
+       "required": false,
+       "doc": "How long a worker may take to report ready before the page fallback takes over, ms."
+      }
+     ]
+    }
+   ]
+  },
+  "@hackbuild/senses": {
+   "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/senses/src/index.ts",
+   "tables": [
+    {
+     "name": "OdourOptions",
+     "rows": [
+      {
+       "name": "rng",
+       "type": "Rng",
+       "required": true
+      },
+      {
+       "name": "size",
+       "type": "number",
+       "required": false,
+       "doc": "side of the square world in metres, centred on the origin (default 34)"
+      },
+      {
+       "name": "cells",
+       "type": "number",
+       "required": false,
+       "doc": "trail cells per side (default 64)"
+      },
+      {
+       "name": "maxPuffs",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "puffLife",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "bounds",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "puffRate",
+       "type": "number",
+       "required": false,
+       "doc": "puffs per second per source at strength 1 (default 5)"
+      },
+      {
+       "name": "wind",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "meander",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "windHeading",
+       "type": "number",
+       "required": false
+      }
+     ]
+    },
+    {
+     "name": "VisionOptions",
+     "rows": [
+      {
+       "name": "rng",
+       "type": "Rng",
+       "required": true
+      },
+      {
+       "name": "halfFov",
+       "type": "number",
+       "required": false,
+       "doc": "half the horizontal field of view in rad (default 2.09, a 240 degree field)"
+      },
+      {
+       "name": "rangePerSize",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "motionGain",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "motionSpeed",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "nightFloor",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "forgetAfter",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "drift",
+       "type": "number",
+       "required": false
+      }
+     ]
+    }
+   ]
+  },
+  "@hackbuild/drives": {
+   "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/drives/src/index.ts",
+   "tables": [
+    {
+     "name": "ChooserOptions",
+     "rows": [
+      {
+       "name": "rng",
+       "type": "Rng",
+       "required": true
+      },
+      {
+       "name": "options",
+       "type": "readonly B[]",
+       "required": true
+      },
+      {
+       "name": "start",
+       "type": "B",
+       "required": false
+      },
+      {
+       "name": "temperature",
+       "type": "number",
+       "required": false,
+       "doc": "softmax temperature (default 0.06)"
+      },
+      {
+       "name": "commitment",
+       "type": "number",
+       "required": false,
+       "doc": "bonus on the current act while not done (default 0.12)"
+      },
+      {
+       "name": "dwellMu",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "dwellTau",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "reactMu",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "reactTau",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "reactMargin",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "sample",
+       "type": "boolean",
+       "required": false,
+       "doc": "false gives argmax with hysteresis (the canned path)"
+      },
+      {
+       "name": "noise",
+       "type": "boolean",
+       "required": false,
+       "doc": "false removes latencies and draws a fixed dwell (the canned path)"
+      }
+     ]
+    },
+    {
+     "name": "LearnerOptions",
+     "rows": [
+      {
+       "name": "rng",
+       "type": "Rng",
+       "required": true
+      },
+      {
+       "name": "actions",
+       "type": "readonly A[]",
+       "required": true
+      },
+      {
+       "name": "alpha",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "theta",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "traceSeconds",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "inhibitionDecay",
+       "type": "number",
+       "required": false,
+       "doc": "inhibition decay per minute (default 0.06)"
+      },
+      {
+       "name": "offerRate",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "ignore",
+       "type": "number",
+       "required": false,
+       "doc": "base non compliance (default 0.25)"
+      },
+      {
+       "name": "cueMu",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "cueTau",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "noise",
+       "type": "boolean",
+       "required": false
+      }
+     ]
+    }
+   ]
+  },
+  "@hackbuild/cameras": {
+   "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/cameras/src/index.ts",
+   "tables": [
+    {
+     "name": "FollowOptions",
+     "rows": [
+      {
+       "name": "distance",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "minDistance",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "pitch",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "lookHeight",
+       "type": "number",
+       "required": false,
+       "doc": "height of the look target above the followed point"
+      },
+      {
+       "name": "smoothing",
+       "type": "number",
+       "required": false,
+       "doc": "damping rates per second for the target and the yaw"
+      },
+      {
+       "name": "yawSmoothing",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "backoff",
+       "type": "number",
+       "required": false,
+       "doc": "metres kept in front of an occluder"
+      },
+      {
+       "name": "clear",
+       "type": "(from: V3, dir: V3, max: number) => number",
+       "required": false,
+       "doc": "The free distance from the look target toward the camera along a unit direction, up to `max` (a raycast against the world); omit for no occlusion handling."
+      }
+     ]
+    }
+   ]
+  },
+  "@hackbuild/mover": {
+   "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/mover/src/steer.ts",
+   "tables": [
+    {
+     "name": "SteerOptions",
+     "rows": [
+      {
+       "name": "speed",
+       "type": "number",
+       "required": false,
+       "doc": "cruise speed m/s"
+      },
+      {
+       "name": "stopDist",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "holdSide",
+       "type": "number",
+       "required": false,
+       "doc": "seconds a chosen passing side is kept (the plan: at least 1)"
+      },
+      {
+       "name": "lookahead",
+       "type": "number",
+       "required": false,
+       "doc": "neighbours closer than this bend the path (m, surface to surface)"
+      },
+      {
+       "name": "clearance",
+       "type": "number",
+       "required": false,
+       "doc": "extra clearance kept from neighbours and obstacles (m)"
+      },
+      {
+       "name": "follow",
+       "type": "string",
+       "required": false,
+       "doc": "id of a leader whose bend is switched off while the target is within `exemptRadius` of it"
+      },
+      {
+       "name": "exemptRadius",
+       "type": "number",
+       "required": false,
+       "doc": "see `follow` (m)"
+      },
+      {
+       "name": "stallDist",
+       "type": "number",
+       "required": false,
+       "doc": "stall: under `stallDist` m in `stallWindow` s with a goal"
+      },
+      {
+       "name": "stallWindow",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "sideStep",
+       "type": "number",
+       "required": false,
+       "doc": "side waypoint offset when a stall fires (m)"
+      },
+      {
+       "name": "maxStalls",
+       "type": "number",
+       "required": false,
+       "doc": "stalls on one goal before `unreachable` turns true"
+      },
+      {
+       "name": "yieldTimeout",
+       "type": "number",
+       "required": false,
+       "doc": "a yield lasts at most this long (s), then the agent goes regardless"
+      },
+      {
+       "name": "yieldCooldown",
+       "type": "number",
+       "required": false,
+       "doc": "after a timed out yield, no new yield for this long (s)"
+      }
+     ]
+    },
+    {
+     "name": "WorldOptions",
+     "rows": [
+      {
+       "name": "stepUp",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "maxSubsteps",
+       "type": "number",
+       "required": false
+      },
+      {
+       "name": "substepLength",
+       "type": "number",
+       "required": false,
+       "doc": "metres per substep at most (default 0.3)"
+      }
+     ]
+    }
+   ]
+  },
+  "@hackbuild/scenario": {
+   "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/scenario/src/browser.ts",
+   "tables": [
+    {
+     "name": "BrowserSuiteOptions",
+     "rows": [
+      {
+       "name": "scenarios",
+       "type": "Scenario[]",
+       "required": true
+      },
+      {
+       "name": "makeSim",
+       "type": "(seed: number, sc: Scenario) => Sim | Promise<Sim>",
+       "required": true,
+       "doc": "a fresh sim seeded for the scenario"
+      },
+      {
+       "name": "goldens",
+       "type": "Record<string, { rows: unknown[][]; hash?: string | null }>",
+       "required": false,
+       "doc": "golden traces by scenario name; with them each result says identical, differs or missing"
+      },
+      {
+       "name": "browser",
+       "type": "string",
+       "required": false,
+       "doc": "the report's browser line (default the user agent)"
+      },
+      {
+       "name": "date",
+       "type": "string",
+       "required": false
+      },
+      {
+       "name": "onResult",
+       "type": "(r: ScenarioResult, t: Trace | null) => void",
+       "required": false,
+       "doc": "called as each scenario finishes"
+      }
+     ]
+    }
+   ]
+  }
  }
 }

@@ -48,13 +48,13 @@ try {
   await page.setViewport({ width: 1440, height: 900 })
   const url = pathToFileURL(page_).href
   await page.goto(url, { waitUntil: 'load' })
-  // home: the yard first, then the eight explorers
-  await page.waitForSelector('.sx-yard img', { timeout: 10000 })
-  const tiles = await page.$$eval('.sx-home .hb-tile', (els) => els.length)
-  if (tiles !== 8) throw new Error(`expected 8 explorer tiles, found ${tiles}`)
+  // home: the docs index, a card per part page
+  await page.waitForSelector('.sx-index .hb-docnav', { timeout: 10000 })
+  const tiles = await page.$$eval('.sx-index .sx-pcard:not(.is-lib)', (els) => els.length)
+  if (tiles < 21) throw new Error(`expected 21 part cards, found ${tiles}`)
   if (shots) await page.screenshot({ path: join(shots, 'home-1440.png') })
 
-  for (const [hash, expect] of [['#/character', 'wake mannequin up.'], ['#/rooms', 'wake the agent']]) {
+  for (const [hash, expect] of [['#/bench/character', 'wake mannequin up.'], ['#/bench/rooms', 'wake the agent']]) {
     await page.evaluate((h) => { location.hash = h }, hash)
     await page.waitForFunction((t) => document.body.textContent.includes(t), { timeout: 5000 }, expect)
     const stored = await idb(page, 'kv', 'get', 'last-route')
@@ -80,7 +80,7 @@ try {
   await page.click('.sx-name')
   await page.keyboard.type('character')
   await page.keyboard.press('Enter')
-  await page.waitForFunction(() => /^#\/(x\/)?character/.test(location.hash), { timeout: 3000 }).catch(() => { throw new Error('the switcher did not open character') })
+  await page.waitForFunction(() => /^#\/(x\/|apps\/|bench\/)?character/.test(location.hash), { timeout: 3000 }).catch(() => { throw new Error('the switcher did not open character') })
   if (shots) {
     await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
     await page.reload({ waitUntil: 'load' })
@@ -190,8 +190,9 @@ try {
     gp.on('pageerror', (e) => errors.push(`${g}.html: ${e}`))
     await gp.setViewport({ width: 1440, height: 900 })
     await gp.goto(pathToFileURL(resolve(`dist/groups/${g}.html`)).href, { waitUntil: 'load' })
-    await gp.waitForSelector('.sx-yard img', { timeout: 10000 })
-    const shelf = await gp.$$eval('.sx-home .hb-tile, .sx-parts a', (els) => els.length)
+    // a group file's home lists its own benches
+    await gp.waitForSelector('main .sx-recipes', { timeout: 10000 })
+    const shelf = await gp.$$eval('main .sx-recipes a', (els) => els.length)
     if (shelf !== toolsOf(g).length) throw new Error(`${g}.html: home offers ${shelf} tools, the group has ${toolsOf(g).length}`)
     for (const id of toolsOf(g)) {
       const r = routeOf(g, id)
@@ -225,7 +226,7 @@ try {
   }
   if (errors.length) throw new Error(`console errors:\n${errors.join('\n')}`)
   console.log(`smoke-file: ok. 7 group files from disk, each home offering its own tools only, rooms with the room tool and the lab stage page.`)
-  console.log(`smoke-file: ok. home with the yard and 8 explorers, two route changes, indexeddb write read back, keys , ? m / esc, the switcher and the log from the menu; a document renamed, saved with ctrl+s, exported as .hbdoc.json and .hbsuite.zip, deleted and imported back from both, from ${url}`)
+  console.log(`smoke-file: ok. the docs index with its part cards, two route changes, indexeddb write read back, keys , ? m / esc, the switcher and the log from the menu; a document renamed, saved with ctrl+s, exported as .hbdoc.json and .hbsuite.zip, deleted and imported back from both, from ${url}`)
 } finally {
   await browser.close()
   rmSync(profile, { recursive: true, force: true })

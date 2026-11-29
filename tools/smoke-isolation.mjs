@@ -111,7 +111,7 @@ try {
   await page.setViewport({ width: 1024, height: 800 })
 
   // first load: one reload, then isolated
-  await page.goto(`${BASE}?stub#/voice/transcribe`)
+  await page.goto(`${BASE}?stub#/bench/voice/transcribe`)
   await until(page, () => self.crossOriginIsolated === true, 'cross origin isolation after the first install')
   let f = await facts(page)
   if (!f.sab || !f.sw) fail(`isolated but sab ${f.sab}, worker ${f.sw}`)

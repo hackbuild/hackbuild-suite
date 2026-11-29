@@ -83,7 +83,7 @@ const inDialog = (page, t, label) => page.evaluate((x, l) => {
 try {
   const page = await newPage(browser)
   // chat saves a fact into the chat memory
-  await page.goto(`${base}#/chat`, { waitUntil: 'load' })
+  await page.goto(`${base}#/bench/chat`, { waitUntil: 'load' })
   await page.waitForSelector('.hb-chat .hb-composer textarea', { timeout: 8000 })
   await page.focus('.hb-composer textarea')
   await page.keyboard.type(`remember that ${FACT}`)
@@ -91,7 +91,7 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('.hb-chat-log .hb-msg-acts').length >= 1, { timeout: 8000 }).catch(() => fail('chat did not reply'))
 
   // the memory tool seals it
-  await page.evaluate(() => { location.hash = '#/chat/memory' })
+  await page.evaluate(() => { location.hash = '#/bench/chat/memory' })
   await page.waitForSelector('#mem-seal-pw', { timeout: 8000 }).catch(() => fail('the memory tool shows no seal box'))
   await has(page, FACT).catch(() => fail('the memory tool does not list the fact'))
   await fill(page, '#mem-seal-pw', PW)
@@ -158,7 +158,7 @@ try {
   // a fresh profile imports it: wrong password, then the right one
   const ctx = await browser.createBrowserContext()
   const fresh = await newPage(ctx)
-  await fresh.goto(`${base}#/chat/memory`, { waitUntil: 'load' })
+  await fresh.goto(`${base}#/bench/chat/memory`, { waitUntil: 'load' })
   await fresh.waitForSelector('.hb-mempanel', { timeout: 8000 })
   const pick = async (p, f) => {
     const input = await p.$('input[type=file][multiple][aria-hidden="true"]')

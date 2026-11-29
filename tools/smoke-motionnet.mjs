@@ -15,7 +15,7 @@ import puppeteer from 'puppeteer-core'
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const file = resolve('dist/single/index.html')
 if (!existsSync(file)) throw new Error('no single build: run npm run build:single first')
-const url = `${pathToFileURL(file).href}?stub#/motion/motion-net`
+const url = `${pathToFileURL(file).href}?stub#/bench/motion/motion-net`
 
 const profile = mkdtempSync(join(tmpdir(), 'suite-motionnet-'))
 const downloads = join(profile, 'downloads')

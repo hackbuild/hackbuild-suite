@@ -11,8 +11,13 @@ import { docsNav } from '../docs/nav'
 import { EXAMPLES, examplePath } from '../examples/registry'
 import { EXPLORERS, explorerPath } from '../shell/explorers'
 import PartThumb from '../docs/PartThumb.vue'
+import { LIVE_LIBS, libPath } from '../docs/libs'
+import { TOOLS } from '../tools/registry'
+import { toolPath } from '../tools/define'
 
 const route = useRoute()
+// a group single file carries its benches and none of the docs
+const GROUP = __GROUP__
 const groups = docsNav()
 
 // make has no view of its own yet: its libraries, each shown by a recipe
@@ -34,7 +39,11 @@ const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavio
 </script>
 
 <template>
-  <main class="sx-doc sx-index">
+  <main v-if="GROUP" class="sx-doc">
+    <h1 class="hb-display">benches</h1>
+    <ul class="sx-recipes"><li v-for="t in TOOLS" :key="t.id"><RouterLink :to="toolPath(t, TOOLS)">{{ t.title }}</RouterLink><span>{{ t.job }}</span></li></ul>
+  </main>
+  <main v-else class="sx-doc sx-index">
     <HbDocPage>
       <template #nav><HbDocNav :groups="groups" :current="`#${route.path}`" label="docs" /></template>
       <div class="sx-doc-head">
@@ -64,6 +73,14 @@ const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavio
                 <a class="hb-link" :href="VIEWS[p.views[0]!]?.source" target="_blank" rel="noopener">code</a>
                 <a class="hb-link" :href="npmUrl(VIEWS[p.views[0]!]?.pkg ?? '')" target="_blank" rel="noopener">readme</a>
                 <span v-if="p.views.length > 1" class="sx-pcard-more">and {{ p.views.length - 1 }} more</span>
+              </p>
+            </article>
+            <article v-for="l in LIVE_LIBS.filter((x) => x.cap === c.id)" :key="l.id" class="sx-pcard is-lib">
+              <RouterLink :to="libPath(l)" class="sx-pcard-name">{{ l.title }}</RouterLink>
+              <p class="sx-pcard-line">{{ l.line }}</p>
+              <p class="sx-pcard-links">
+                <RouterLink class="hb-link" :to="libPath(l)">page</RouterLink>
+                <a class="hb-link" :href="npmUrl(l.pkg)" target="_blank" rel="noopener">readme</a>
               </p>
             </article>
             <template v-if="c.id === 'make'">

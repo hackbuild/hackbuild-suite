@@ -23,7 +23,6 @@ const all = [...reg.matchAll(/\{ id: '([\w-]+)', title: '[^']+', cap: '\w+', lin
   .filter((p) => existsSync(`src/docs/parts/${p.id}/${kebab(p.views[0])}.ts`))
 const named = argv.filter((a, i) => !a.startsWith('--') && argv[i - 1] !== '--file')
 const pages = named.length ? all.filter((p) => named.includes(p.id)) : all
-if (!pages.length) throw new Error('smoke-docs: no live part page')
 const catalogue = JSON.parse(readFileSync('src/docs/views.json', 'utf8')).views
 const chrome = await launch({ prefix: 'smoke-docs-', blockModels: true })
 const done = []
@@ -73,6 +72,43 @@ try {
     if (errors.length) fail(`console errors: ${errors.slice(0, 3).join(' | ')}`)
     if (off.length) fail(`requests off file://: ${off.slice(0, 3).join(' ')}`)
     done.push(`${p.id} (${p.views.length})`)
+    await page.close()
+  }
+  // the library pages: the recipe or demo file runs, the snippet is that file, a table per options interface
+  const libsSrc = readFileSync('src/docs/libs.ts', 'utf8')
+  const libs = [...libsSrc.matchAll(/\{ id: '([\w-]+)', title: '[^']+', cap: '\w+', pkg: '([^']+)', line: '[^']*'(?:, recipe: '([\w/-]+)')? \}/g)]
+    .map((m) => ({ id: m[1], pkg: m[2], recipe: m[3] }))
+    .filter((l) => (l.recipe ? existsSync(`examples/${l.recipe}/example.ts`) : existsSync(`src/docs/libs/${l.id}.ts`)))
+    .filter((l) => !named.length || named.includes(l.id))
+  for (const l of libs) {
+    const page = await chrome.browser.newPage()
+    const errors = []
+    const off = []
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+    page.on('pageerror', (x) => errors.push(String(x)))
+    page.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) off.push(r.url()) })
+    await page.setViewport({ width: 1440, height: 900 })
+    const fail = (m) => { throw new Error(`lib ${l.id}: ${m}`) }
+    await page.goto(`${pathToFileURL(file).href}?stub#/lib/${l.id}`, { waitUntil: 'load' })
+    await page.waitForFunction((id) => window.hbDocs?.[id], { timeout: 15000 }, l.id).catch(() => fail('the demo did not report'))
+    const seen = await page.evaluate((id) => window.hbDocs[id], l.id)
+    if (seen !== 'ok') fail(`did not start: ${seen}`)
+    await new Promise((r) => setTimeout(r, 600))
+    const facts = await page.evaluate(() => ({
+      drawn: [...document.querySelectorAll('.sx-doc-host *')].some((el) => el.getBoundingClientRect().height > 8),
+      code: document.querySelector('.sx-doc-view .hb-codeblock pre')?.textContent ?? '',
+      tables: document.querySelectorAll('.sx-doc-view .hb-api').length,
+      here: document.querySelector('.hb-docnav-link.is-here')?.getAttribute('href') ?? '',
+    }))
+    if (!facts.drawn) fail('drew nothing')
+    const src = readFileSync(l.recipe ? `examples/${l.recipe}/example.ts` : `src/docs/libs/${l.id}.ts`, 'utf8')
+    if (facts.code.trim() !== src.trim()) fail('the snippet is not its file')
+    const want = JSON.parse(readFileSync('src/docs/views.json', 'utf8')).libs[l.pkg]?.tables.length ?? 0
+    if (facts.tables !== want) fail(`${facts.tables} options tables, the catalogue ${want}`)
+    if (facts.here !== `#/lib/${l.id}`) fail(`nav marks ${facts.here || 'nothing'}`)
+    if (errors.length) fail(`console errors: ${errors.slice(0, 3).join(' | ')}`)
+    if (off.length) fail(`requests off file://: ${off.slice(0, 3).join(' ')}`)
+    done.push(`lib ${l.id}`)
     await page.close()
   }
 } finally {

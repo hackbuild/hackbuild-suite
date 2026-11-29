@@ -20,7 +20,7 @@ import { pngText, PNG_KEY, readSettings } from '../src/generate/kind.ts'
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const file = resolve('dist/single/index.html')
 if (!existsSync(file)) throw new Error('no single build: run npm run build:single first')
-const url = `${pathToFileURL(file).href}?stub#/image/generate`
+const url = `${pathToFileURL(file).href}?stub#/bench/image/generate`
 const profile = mkdtempSync(join(tmpdir(), 'suite-generate-'))
 const downloads = join(profile, 'downloads')
 mkdirSync(downloads)
@@ -166,7 +166,7 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('.hb-hist-item').length === 1 && !document.querySelector('.hb-vp-cover'), { timeout: 10000 }).catch(() => fail('the restored run did not land'))
   if ((await shown()) !== first) fail('the restored settings gave other pixels')
   if (!(await sendTo('image to vision'))) fail('no image to vision in send to')
-  await page.waitForFunction(() => location.hash.startsWith('#/image/vision') && document.querySelectorAll('.hb-hist-item').length === 1, { timeout: 6000 }).catch(() => fail('the run did not open in vision'))
+  await page.waitForFunction(() => location.hash.startsWith('#/bench/image/vision') && document.querySelectorAll('.hb-hist-item').length === 1, { timeout: 6000 }).catch(() => fail('the run did not open in vision'))
 
   if (off.length) fail(`requests off file://:\n${off.join('\n')}`)
   if (errors.length) fail(`console errors:\n${errors.join('\n')}`)

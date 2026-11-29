@@ -17,7 +17,7 @@ import puppeteer from 'puppeteer-core'
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const file = resolve('dist/single/index.html')
 if (!existsSync(file)) throw new Error('no single build: run npm run build:single first')
-const url = `${pathToFileURL(file).href}?stub#/image/vision`
+const url = `${pathToFileURL(file).href}?stub#/bench/image/vision`
 const profile = mkdtempSync(join(tmpdir(), 'suite-vision-'))
 const downloads = join(profile, 'downloads')
 mkdirSync(downloads)
@@ -122,7 +122,7 @@ try {
   // masks reads images too: the chooser names each taker
   await page.waitForFunction(() => { const b = [...document.querySelectorAll('[role="dialog"] button')].find((e) => e.textContent.trim() === 'open in vision'); b?.click(); return !!b }, { timeout: 4000 }).catch(() => fail('no chooser for the png'))
   await page.waitForFunction((h) => location.hash !== h, { timeout: 5000 }, hash).catch(() => fail('the png did not open in vision'))
-  await page.waitForFunction(() => document.querySelectorAll('.hb-hist-item').length === 1 && location.hash.startsWith('#/image/vision'), { timeout: 4000 }).catch(() => fail('the png did not land as one capture'))
+  await page.waitForFunction(() => document.querySelectorAll('.hb-hist-item').length === 1 && location.hash.startsWith('#/bench/image/vision'), { timeout: 4000 }).catch(() => fail('the png did not land as one capture'))
 
   if (off.length) fail(`requests off file://:\n${off.join('\n')}`)
   if (errors.length) fail(`console errors:\n${errors.join('\n')}`)

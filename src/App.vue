@@ -15,6 +15,8 @@ import { toolPath } from './tools/define'
 import { TOOLS } from './tools/registry'
 import { EXPLORERS, explorerPath } from './shell/explorers'
 import { EXAMPLES, JOBS, examplePath, findExample } from './examples/registry'
+import { LIVE_PAGES, partPath } from './docs/registry'
+import { LIVE_LIBS, libPath } from './docs/libs'
 import { dock, events, focusComposer, logEvent, overlay, runPrimary, stopAll, type Overlay } from './shell/shell'
 import { SCHEMA, SECTIONS, loadSettings, settings } from './shell/settings'
 import { chipPick, toolPick } from './shell/chip'
@@ -36,7 +38,7 @@ const example = computed(() => (route.name === 'example' ? findExample(String(ro
 const bare = computed(() => route.meta.bare === true)
 const full = computed(() => route.meta.full === true)
 const explorer = computed(() => EXPLORERS.find((e) => e.id === route.meta.explorer))
-const name = computed(() => tool.value?.title ?? explorer.value?.title ?? (example.value ? example.value.id.replace(/-/g, ' ') : route.name === 'home' ? 'docs' : route.name === 'part' ? 'docs' : 'not found'))
+const name = computed(() => tool.value?.title ?? explorer.value?.title ?? (example.value ? example.value.id.replace(/-/g, ' ') : route.name === 'home' ? 'docs' : route.name === 'part' || route.name === 'lib' ? 'docs' : 'not found'))
 
 // the chip: an example hands its own pick over; a tool gets one for its job
 const toolChip = shallowRef<ModelPick | null>(null)
@@ -89,11 +91,12 @@ const COMMANDS: Record<string, { label: string; kbd?: string; run: () => void }>
   'cmd:import': { label: 'import a file', run: () => pickFiles() },
   'cmd:export': { label: 'export the workspace or a document', kbd: 'ctrl+shift+e', run: () => open('export') },
 }
-const explorerTools = new Set(EXPLORERS.map((e) => e.tool))
 const sections: HbPaletteSection[] = [
   { label: 'explorers', items: EXPLORERS.map((e) => ({ key: explorerPath(e) ? `route:${explorerPath(e)}` : `tool:${e.tool}`, label: e.title, hint: e.line, words: e.id })) },
   ...JOBS.map((j) => ({ label: j.title, items: EXAMPLES.filter((e) => e.job === j.id).map((e) => ({ key: `example:${e.job}/${e.id}`, label: e.title, hint: e.line })) })).filter((s) => s.items.length),
-  { label: 'parts', items: TOOLS.filter((t) => !explorerTools.has(t.id)).map((t) => ({ key: `tool:${t.id}`, label: t.title, hint: t.job })) },
+  // the docs: a page per part and per library (the benches stay out of the switcher)
+  { label: 'parts', items: LIVE_PAGES.map((p) => ({ key: `route:${partPath(p)}`, label: p.title, hint: p.line })) },
+  { label: 'libraries', items: LIVE_LIBS.map((p) => ({ key: `route:${libPath(p)}`, label: p.title, hint: p.line })) },
   { label: 'commands', items: Object.entries(COMMANDS).map(([key, c]) => ({ key, label: c.label, kbd: c.kbd })) },
 ]
 function runPalette(key: string) {

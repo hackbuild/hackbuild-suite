@@ -48,13 +48,13 @@ try {
   }
 
   // generate one stub run, then send the image to masks
-  await page.goto(`${base}#/image/generate`, { waitUntil: 'load' })
+  await page.goto(`${base}#/bench/image/generate`, { waitUntil: 'load' })
   await until(() => document.body.textContent.includes('webgpu ready, model not loaded'), 'generate has no ready line')
   await click('^load sd-turbo', '.is-side')
   await until(() => document.body.textContent.includes('sd-turbo 512 loaded'), 'the generate stub did not load')
   await click('^generate$')
   await until(() => document.querySelectorAll('.hb-hist-item').length === 1 && !document.querySelector('.hb-vp-cover'), 'the run did not land', undefined, 15000)
-  await sendTo('image to masks', '#/image/masks')
+  await sendTo('image to masks', '#/bench/image/masks')
   await until(() => document.querySelector('.hb-pc-frame img, .hb-pc-frame'), 'masks did not open on the image')
 
   // a keep point makes a mask; send it to relief, which keeps only its cells
@@ -68,22 +68,22 @@ try {
     if (await page.waitForFunction(() => document.querySelectorAll('.hb-inst-row').length > 0, { timeout: 1500 }).then(() => true, () => false)) break
   }
   if (!(await page.$('.hb-inst-row'))) fail(`no point made an instance: ${JSON.stringify(box)} ${await page.evaluate((b) => { const e = document.elementFromPoint(b.x + b.w / 2, b.y + b.h / 2); return e ? e.className + ' ' + e.tagName : 'none' }, box)}`)
-  await sendTo('mask to relief', '#/image/relief')
+  await sendTo('mask to relief', '#/bench/image/relief')
   await until(() => [...document.querySelectorAll('.hb-toolpage button')].some((b) => b.textContent.trim() === 'clear erase' && !b.disabled), 'relief did not take the mask as its keep cells')
 
   // the relief photo to vision: one capture
-  await sendTo('photo to vision', '#/image/vision')
+  await sendTo('photo to vision', '#/bench/image/vision')
   await until(() => document.querySelectorAll('.hb-hist-item').length === 1, 'vision did not open on the photo')
 
   // spoken text to chat, then its rendered audio to transcribe
   const LINE = 'the tone voice reads this line for the send to smoke'
-  await page.evaluate((t) => { location.hash = `#/voice/speak?text=${encodeURIComponent(t)}` }, LINE)
+  await page.evaluate((t) => { location.hash = `#/bench/voice/speak?text=${encodeURIComponent(t)}` }, LINE)
   await until((t) => document.querySelector('.hb-toolpage textarea')?.value === t, 'speak did not take the text', LINE)
-  await sendTo('text to chat', '#/chat')
+  await sendTo('text to chat', '#/bench/chat')
   await until((t) => document.querySelector('.hb-composer textarea')?.value === t, 'chat did not open with the text in the composer', LINE)
   await page.goBack()
   await until((t) => location.hash.includes('/voice/speak') && document.querySelector('.hb-toolpage textarea')?.value === t, 'back to speak failed', LINE)
-  await sendTo('audio to transcribe', '#/voice/transcribe')
+  await sendTo('audio to transcribe', '#/bench/voice/transcribe')
   await until(() => /\.wav|queued|\d+ kb/.test(document.querySelector('.hb-toolpage')?.textContent ?? ''), 'transcribe did not open on the audio')
 
   if (off.length) fail(`requests off file://:\n${off.join('\n')}`)

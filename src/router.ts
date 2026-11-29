@@ -1,6 +1,6 @@
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
 import { TOOLS } from './tools/registry'
-import { GROUPS, toolPath } from './tools/define'
+import { GROUPS, oldToolPath, toolPath } from './tools/define'
 import { kvPut } from './workspace/db'
 
 // Hash routes, so every route also works in the single file build opened
@@ -14,9 +14,23 @@ const toolRoutes: RouteRecordRaw[] = TOOLS.map((t) => ({
 
 // A group path with several tools opens its first tool.
 const groupRoutes: RouteRecordRaw[] = GROUPS.filter((g) => TOOLS.filter((t) => t.group === g.id).length > 1).map((g) => ({
-  path: `/${g.id}`,
+  path: `${__GROUP__ ? '' : '/bench'}/${g.id}`,
   redirect: toolPath(TOOLS.find((t) => t.group === g.id)!, TOOLS),
 }))
+
+// where each bench's old path lands now (docs plan): its library page, or the
+// part page or app that covers it
+const MOVED: Record<string, string> = {
+  chat: '/apps/chat', memory: '/parts/memory-pane', transcribe: '/apps/transcribe', speak: '/parts/voice-row',
+  vision: '/apps/vision', masks: '/apps/masks', relief: '/apps/relief', generate: '/apps/generate',
+  character: '/apps/character', room: '/apps/room', avatar: '/lib/avatar', retarget: '/lib/retarget', ik: '/lib/ik',
+  gait: '/lib/gait', lipsync: '/lib/lipsync', 'motion-match': '/lib/motion-match', 'motion-net': '/lib/motion-net',
+  senses: '/lib/senses', drives: '/lib/drives', cameras: '/lib/cameras', mover: '/lib/mover', scenario: '/lib/scenario',
+}
+const movedRoutes: RouteRecordRaw[] = __GROUP__ ? [] : [
+  ...TOOLS.filter((t) => MOVED[t.id]).map((t) => ({ path: oldToolPath(t, TOOLS), redirect: MOVED[t.id]! })),
+  ...GROUPS.filter((g) => TOOLS.some((t) => t.group === g.id)).map((g) => ({ path: `/${g.id}`, redirect: MOVED[TOOLS.find((t) => t.group === g.id)!.id] ?? '/' })),
+]
 
 export const router = createRouter({
   history: createWebHashHistory(),
@@ -29,7 +43,10 @@ export const router = createRouter({
       { path: '/examples/:job/:id', redirect: (to: { params: Record<string, string | string[]> }) => `/recipes/${String(to.params.job)}/${String(to.params.id)}` },
     ]),
     // a page per view (docs plan); a group single file carries none
-    ...(__GROUP__ ? [] : [{ path: '/parts/:id', name: 'part', component: () => import('./docs/PartPage.vue'), meta: { full: true } }]),
+    ...(__GROUP__ ? [] : [
+      { path: '/parts/:id', name: 'part', component: () => import('./docs/PartPage.vue'), meta: { full: true } },
+      { path: '/lib/:id', name: 'lib', component: () => import('./docs/LibPage.vue'), meta: { full: true } },
+    ]),
     // the explorers (rebuild plan 4), one folder each; a group single file carries none
     ...(__GROUP__ ? [] : [
       { path: '/apps/chat', name: 'x-chat', component: () => import('./explorers/chat/ChatStudio.vue'), meta: { full: true, explorer: 'chat' } },
@@ -46,6 +63,7 @@ export const router = createRouter({
     ]),
     ...toolRoutes,
     ...groupRoutes,
+    ...movedRoutes,
     // Lab pages are layout checks, not tools: they stay out of the nav and
     // the palette and draw their own shell (meta.bare).
     // A group single file carries it only in rooms, beside the room tool.

@@ -20,7 +20,7 @@ const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/M
 const file = resolve('dist/single/index.html')
 if (!existsSync(file)) throw new Error('no single build: run npm run build:single first')
 // THUMBS=real draws the previews on the clay figure instead of the stub
-const url = `${pathToFileURL(file).href}${process.env.THUMBS === "real" ? "" : "?stub"}#/motion/avatar`
+const url = `${pathToFileURL(file).href}${process.env.THUMBS === "real" ? "" : "?stub"}#/bench/motion/avatar`
 const GLB = avatarGlb()
 const BODY = 'smoke-body.glb'
 

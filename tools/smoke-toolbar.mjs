@@ -18,7 +18,7 @@ import { standInGlb } from './stand-in-glb.mjs'
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const file = resolve('dist/single/index.html')
 if (!existsSync(file)) throw new Error('no single build: run npm run build:single first')
-const url = `${pathToFileURL(file).href}#/motion/avatar`
+const url = `${pathToFileURL(file).href}#/bench/motion/avatar`
 const GLB = standInGlb()
 const BODY = 'stand-in-body.glb'
 

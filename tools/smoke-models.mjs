@@ -23,7 +23,7 @@ try {
   page.on('pageerror', (e) => errors.push(String(e)))
   page.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) off.push(r.url()) })
   await page.setViewport({ width: 1440, height: 900 })
-  await page.goto(`${pathToFileURL(file).href}?stub#/chat/chat`, { waitUntil: 'load' })
+  await page.goto(`${pathToFileURL(file).href}?stub#/bench/chat/chat`, { waitUntil: 'load' })
   const text = (t, ms = 5000) => page.waitForFunction((x) => document.body.textContent.includes(x), { timeout: ms }, t)
   const must = async (t, why, ms) => { try { await text(t, ms) } catch { throw new Error(why) } }
   // the chip: one per tool, in the bar

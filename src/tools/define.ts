@@ -43,7 +43,16 @@ export function defineTool(def: ToolDef): ToolDef {
 }
 
 /** Route path for a tool. Groups with one tool route to the group itself. */
+// the single library benches sit under /bench in the hosted site, out of the
+// docs (docs plan); their old paths redirect to the parts, libraries and apps.
+// A group single file is the benches themselves, so it keeps the bare paths.
+const BENCH = __GROUP__ ? '' : '/bench'
 export function toolPath(t: ToolDef, all: ToolDef[]): string {
+  const inGroup = all.filter((x) => x.group === t.group)
+  return inGroup.length === 1 ? `${BENCH}/${t.group}` : `${BENCH}/${t.group}/${t.id}`
+}
+/** A bench's old public path, before the docs moved it under /bench. */
+export function oldToolPath(t: ToolDef, all: ToolDef[]): string {
   const inGroup = all.filter((x) => x.group === t.group)
   return inGroup.length === 1 ? `/${t.group}` : `/${t.group}/${t.id}`
 }

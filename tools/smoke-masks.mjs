@@ -17,7 +17,7 @@ import puppeteer from 'puppeteer-core'
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const file = resolve('dist/single/index.html')
 if (!existsSync(file)) throw new Error('no single build: run npm run build:single first')
-const url = `${pathToFileURL(file).href}?stub#/image/masks`
+const url = `${pathToFileURL(file).href}?stub#/bench/image/masks`
 const profile = mkdtempSync(join(tmpdir(), 'suite-masks-'))
 const downloads = join(profile, 'downloads')
 mkdirSync(downloads)
@@ -137,7 +137,7 @@ try {
   await c2.accept([pngIn])
   // vision reads images too: the chooser names each taker
   await page.waitForFunction(() => { const b = [...document.querySelectorAll('[role="dialog"] button')].find((e) => e.textContent.trim() === 'cut out in masks'); b?.click(); return !!b }, { timeout: 4000 }).catch(() => fail('no chooser for the png'))
-  await page.waitForFunction((h) => location.hash !== h && location.hash.startsWith('#/image/masks'), { timeout: 5000 }, hash).catch(() => fail('the png did not open in masks'))
+  await page.waitForFunction((h) => location.hash !== h && location.hash.startsWith('#/bench/image/masks'), { timeout: 5000 }, hash).catch(() => fail('the png did not open in masks'))
   await page.waitForFunction(() => document.querySelector('.hb-islot')?.textContent.includes('96 by 64, 0 instances'), { timeout: 4000 }).catch(() => fail('the png did not land as the masks image'))
 
   if (off.length) fail(`requests off file://:\n${off.join('\n')}`)

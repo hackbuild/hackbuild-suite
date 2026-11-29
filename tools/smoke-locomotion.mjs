@@ -19,7 +19,7 @@ const name = `smoke-${mode}`
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const file = resolve('dist/single/index.html')
 if (!existsSync(file)) throw new Error('no single build: run npm run build:single first')
-const url = `${pathToFileURL(file).href}#/motion/${mode === 'gait' ? 'gait' : 'motion-match'}`
+const url = `${pathToFileURL(file).href}#/bench/motion/${mode === 'gait' ? 'gait' : 'motion-match'}`
 const handle = mode === 'gait' ? 'gait' : 'mm'
 
 const profile = mkdtempSync(join(tmpdir(), `suite-${mode}-`))

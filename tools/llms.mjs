@@ -19,19 +19,35 @@ const LIBS = [
 const index = JSON.parse(readFileSync('examples/index.json', 'utf8'))
 const explorers = explorerRows()
 const built = index.examples.filter((e) => existsSync(`examples/${e.job}/${e.id}/example.ts`))
+// the docs pages (research/DOCS-PLAN.md): a page per view and per library, read from their registries
+const kebab = (n) => n.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
+const views = JSON.parse(readFileSync('src/docs/views.json', 'utf8')).views
+const parts = [...readFileSync('src/docs/registry.ts', 'utf8').matchAll(/\{ id: '([\w-]+)', title: '([^']+)', cap: '\w+', line: '([^']*)', views: \[([^\]]+)\][^\n]*\},?$/gm)]
+  .map((m) => ({ id: m[1], title: m[2], line: m[3], views: [...m[4].matchAll(/'(\w+)'/g)].map((x) => x[1]) }))
+  .filter((p) => existsSync(`src/docs/parts/${p.id}/${kebab(p.views[0])}.ts`))
+const libPages = [...readFileSync('src/docs/libs.ts', 'utf8').matchAll(/\{ id: '([\w-]+)', title: '([^']+)', cap: '\w+', pkg: '([^']+)', line: '([^']*)'(?:, recipe: '([\w/-]+)')? \}/g)]
+  .map((m) => ({ id: m[1], title: m[2], pkg: m[3], line: m[4], recipe: m[5] }))
 
 const out = [
   '# hackbuild suite',
   '',
   '> Browser AI and 3D character tools that run in one tab, built on the hackbuild libraries. Each example does one job in one TypeScript file: it exports `mount(host)`, draws a hackbuild-ui layout, and binds a view package to a library. Model weights load in the browser through a model pick; the examples ship stub loaders so they run with nothing downloaded, and `weightsLoader(store)` from @hackbuild/ai-views loads real weights.',
   '',
-  `Live site: ${SITE}. Every example is at ${SITE}#/examples/<job>/<id>, with its source on screen.`,
+  `Live site: ${SITE}. A page per view is at ${SITE}#/parts/<id> and per library at ${SITE}#/lib/<id>, each running alone with its file as the snippet; every recipe is at ${SITE}#/recipes/<job>/<id>, with its source on screen.`,
   '',
   '## Libraries',
   '',
   ...LIBS.map(([r, what]) => `- [${r}](https://hackbuild.github.io/${r}/llms.txt): ${what}`),
   '',
-  '## Explorers',
+  '## Parts',
+  '',
+  ...parts.map((p) => `- [${p.title}](${SITE}#/parts/${p.id}): ${p.line} views ${p.views.join(', ')} from \`${views[p.views[0]]?.pkg}\`; demo source \`src/docs/parts/${p.id}/\``),
+  '',
+  '## Library pages',
+  '',
+  ...libPages.map((l) => `- [${l.title}](${SITE}#/lib/${l.id}): ${l.line} \`${l.pkg}\`; demo source \`${l.recipe ? `examples/${l.recipe}/example.ts` : `src/docs/libs/${l.id}.ts`}\``),
+  '',
+  '## Apps',
   '',
   ...explorers.map((e) => `- [${e.title}](${SRC}${e.source}): ${e.line}. source \`${e.source}\`, live ${SITE}${e.live}`),
   '',
@@ -39,9 +55,9 @@ const out = [
     const rows = built.filter((e) => e.job === j.id)
     if (!rows.length) return []
     return [
-      `## Examples: ${j.title}`,
+      `## Recipes: ${j.title}`,
       '',
-      ...rows.map((e) => `- [${e.title}](${SRC}examples/${e.job}/${e.id}/example.ts): ${e.line}. source \`examples/${e.job}/${e.id}/example.ts\`, install \`npm install ${e.packages.join(' ')} @virgilvox/hackbuild-ui\`, live ${SITE}#/examples/${e.job}/${e.id}`),
+      ...rows.map((e) => `- [${e.title}](${SRC}examples/${e.job}/${e.id}/example.ts): ${e.line}. source \`examples/${e.job}/${e.id}/example.ts\`, install \`npm install ${e.packages.join(' ')} @virgilvox/hackbuild-ui\`, live ${SITE}#/recipes/${e.job}/${e.id}`),
       '',
     ]
   }),

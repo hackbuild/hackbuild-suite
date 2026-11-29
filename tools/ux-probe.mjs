@@ -267,9 +267,10 @@ async function probe(layout) {
   }
 
   // internal words in first view text; allowed only in closed details
-  // (folded) and an explicit data-ux="detail" pane
+  // (folded), an explicit data-ux="detail" pane and code (a snippet or a
+  // report on a docs page is technical text, not interface copy)
   const words = []
-  const skip = (el) => el.closest('script,style,noscript,template,[data-ux~="detail"]')
+  const skip = (el) => el.closest('script,style,noscript,template,[data-ux~="detail"],pre,code,.hb-codeblock')
   const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
   const range = document.createRange()
   for (let n = tw.nextNode(); n; n = tw.nextNode()) {

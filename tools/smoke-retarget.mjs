@@ -18,7 +18,7 @@ import { REMAP, SOURCE_SECONDS, TARGET_NAMES, sourceBvh, sourceVmd, targetGlb } 
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const file = resolve('dist/single/index.html')
 if (!existsSync(file)) throw new Error('no single build: run npm run build:single first')
-const url = `${pathToFileURL(file).href}#/motion/retarget`
+const url = `${pathToFileURL(file).href}#/bench/motion/retarget`
 
 const profile = mkdtempSync(join(tmpdir(), 'suite-retarget-'))
 const downloads = join(profile, 'downloads')

@@ -82,7 +82,7 @@ async function open(query) {
   const cdp = await page.createCDPSession()
   await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads })
   await page.setViewport(shots ? phone : { width: 1280, height: 900 })
-  await page.goto(`${base}?${query}#/rooms`, { waitUntil: 'load' })
+  await page.goto(`${base}?${query}#/bench/rooms`, { waitUntil: 'load' })
   await page.waitForFunction(() => !!document.querySelector('[data-rack] .hb-slot'), { timeout: 10000 }).catch(() => fail('the rack did not show first'))
   return page
 }

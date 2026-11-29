@@ -166,12 +166,41 @@ const yard = readFileSync(join(parent, 'hackbuild-agents', 'packages', 'agents-v
 const yardDoc = yard.match(/(\/\*\*(?:(?!\*\/)[\s\S])*\*\/)\s*export async function mountYard/)
 views.Yard = { pkg: '@hackbuild/agents-views', doc: yardDoc ? docText(yardDoc[1]) : '', mount: 'mountYard', props: readOptions(yard, 'YardOptions'), events: [], source: 'https://github.com/hackbuild/hackbuild-agents/blob/main/packages/agents-views/src/yard.ts' }
 
-const json = JSON.stringify({ views }, null, 1) + '\n'
+// the library pages: each library's main options, read from its source
+const LIBS = [
+  { pkg: '@hackbuild/avatar', repo: 'hackbuild-motion', dir: 'packages/avatar', ifaces: ['LoadOptions'] },
+  { pkg: '@hackbuild/retarget', repo: 'hackbuild-motion', dir: 'packages/retarget', ifaces: [] },
+  { pkg: '@hackbuild/ik', repo: 'hackbuild-motion', dir: 'packages/ik', ifaces: ['ChainOptions'] },
+  { pkg: '@hackbuild/gait', repo: 'hackbuild-motion', dir: 'packages/gait', ifaces: ['SteerParams'] },
+  { pkg: '@hackbuild/lipsync', repo: 'hackbuild-motion', dir: 'packages/lipsync', ifaces: ['LipSyncOptions'] },
+  { pkg: '@hackbuild/motion-match', repo: 'hackbuild-motion', dir: 'packages/motion-match', ifaces: ['MatcherOptions'] },
+  { pkg: '@hackbuild/motion-net', repo: 'hackbuild-motion', dir: 'packages/motion-net', ifaces: ['LoadOptions', 'PredictorOptions'] },
+  { pkg: '@hackbuild/senses', repo: 'hackbuild-agents', dir: 'packages/senses', ifaces: ['OdourOptions', 'VisionOptions'] },
+  { pkg: '@hackbuild/drives', repo: 'hackbuild-agents', dir: 'packages/drives', ifaces: ['ChooserOptions', 'LearnerOptions'] },
+  { pkg: '@hackbuild/cameras', repo: 'hackbuild-agents', dir: 'packages/cameras', ifaces: ['FollowOptions'] },
+  { pkg: '@hackbuild/mover', repo: 'hackbuild-agents', dir: 'packages/mover', ifaces: ['SteerOptions', 'WorldOptions'] },
+  { pkg: '@hackbuild/scenario', repo: 'hackbuild-agents', dir: 'packages/scenario', ifaces: ['BrowserSuiteOptions'] },
+]
+const libs = {}
+for (const l of LIBS) {
+  const files = srcFiles(l)
+  const tables = []
+  let source = `https://github.com/hackbuild/${l.repo}/tree/main/${l.dir}/src`
+  for (const iface of l.ifaces) {
+    const hit = Object.entries(files).find(([, t]) => t.includes(`export interface ${iface}`))
+    if (!hit) throw new Error(`views-catalogue: ${l.pkg} has no ${iface}`)
+    if (tables.length === 0) source = `https://github.com/hackbuild/${l.repo}/blob/main/${l.dir}/src/${hit[0]}`
+    tables.push({ name: iface, rows: readOptions(hit[1], iface) })
+  }
+  libs[l.pkg] = { source, tables }
+}
+
+const json = JSON.stringify({ views, libs }, null, 1) + '\n'
 if (process.argv.includes('--check')) {
   const now = existsSync(OUT) ? readFileSync(OUT, 'utf8') : ''
   if (now !== json) { console.error('views-catalogue: src/docs/views.json is stale; run node tools/views-catalogue.mjs'); process.exit(1) }
-  console.log(`views-catalogue: ${Object.keys(views).length} views, up to date`)
+  console.log(`views-catalogue: ${Object.keys(views).length} views, ${Object.keys(libs).length} libraries, up to date`)
 } else {
   writeFileSync(OUT, json)
-  console.log(`views-catalogue: ${Object.keys(views).length} views, written`)
+  console.log(`views-catalogue: ${Object.keys(views).length} views, ${Object.keys(libs).length} libraries, written`)
 }

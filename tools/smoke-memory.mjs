@@ -39,14 +39,14 @@ try {
   const text = () => page.evaluate(() => document.body.innerText)
 
   // the embedder loads through the hub: the stub gives hash vectors
-  await page.goto(`${base}#/chat/memory`, { waitUntil: 'load' })
+  await page.goto(`${base}#/bench/chat/memory`, { waitUntil: 'load' })
   await page.waitForSelector('.hb-mempanel', { timeout: 6000 }).catch(() => fail('the memory route shows no panel'))
   await page.waitForFunction(() => document.body.innerText.includes('no embedder loaded'), { timeout: 6000 }).catch(() => fail('the keyword only line is missing'))
   if (!(await click('button', 'load embedder'))) fail('no load embedder button')
   await page.waitForFunction(() => document.body.innerText.includes('stub embedder: hash vectors'), { timeout: 8000 }).catch(() => fail('the stub embedder did not load through the hub'))
 
   // chat saves two facts, then a later reply recalls one
-  await page.evaluate(() => { location.hash = '#/chat' })
+  await page.evaluate(() => { location.hash = '#/bench/chat' })
   await page.waitForSelector('.hb-chat .hb-composer textarea', { timeout: 5000 })
   const settled = (n) => page.waitForFunction((k) => {
     const ms = document.querySelectorAll('.hb-chat-log .hb-msg')

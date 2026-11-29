@@ -57,7 +57,7 @@
     "smoke:seal": "node tools/smoke-seal.mjs",
     "smoke:isolation": "node tools/smoke-isolation.mjs",
     "smoke:home": "node tools/smoke-home.mjs",
-    "smoke:examples": "node tools/smoke-examples.mjs",
+    "smoke:examples": "for j in talk listen see make move think; do node tools/smoke-examples.mjs $j || exit 1; done",
     "smoke:x-chat": "node tools/smoke-x-chat.mjs",
     "smoke:x-transcribe": "node tools/smoke-x-transcribe.mjs",
     "smoke:x-character": "node tools/smoke-x-character.mjs",
