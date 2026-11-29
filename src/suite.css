@@ -85,3 +85,37 @@ html, body, #app { height: 100%; margin: 0; }
 .sx-doc-events { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 0; }
 .sx-doc-events code { font-family: var(--hb-utility); font-size: 13px; background: var(--hb-paper-sunk); padding: 2px 6px; }
 @media (max-width: 560px) { .sx-doc { padding: 16px 12px 48px; } }
+
+/* the docs index (docs plan): layers, capability sections, part cards */
+.sx-index-who { font-family: var(--hb-utility); font-size: 13px; color: var(--hb-ink-3); margin: 8px 0 0; }
+.sx-layers { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; counter-reset: layer; }
+.sx-layers li { counter-increment: layer; min-width: 0; }
+.sx-layer { display: flex; flex-direction: column; gap: 2px; height: 100%; padding: 8px 10px; border: var(--hb-border) solid var(--hb-ink); background: var(--hb-paper-raised); color: var(--hb-ink); text-decoration: none; }
+.sx-layer b { font-family: var(--hb-readout); font-size: 19px; font-weight: 400; }
+.sx-layer b::before { content: counter(layer) " "; color: var(--hb-ink-3); }
+.sx-layer span { font-size: 12px; color: var(--hb-ink-2); }
+.sx-layer:hover { background: var(--hb-pink-10); }
+@media (max-width: 700px) { .sx-layers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sx-caps { display: flex; flex-direction: column; gap: 24px; }
+.sx-cap { display: flex; flex-direction: column; gap: 12px; }
+.sx-cap-line { font-family: var(--hb-note); font-size: 14px; color: var(--hb-ink-3); margin-left: 8px; }
+.sx-cards-doc { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.sx-pcard { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sx-pcard-thumb { display: block; border: var(--hb-border) solid var(--hb-ink); box-shadow: 3px 3px 0 var(--hb-ink); }
+.sx-pcard-thumb:hover { box-shadow: 3px 3px 0 var(--hb-pink); }
+.sx-pcard-name { font-family: var(--hb-utility); font-size: 15px; font-weight: 700; color: var(--hb-ink); text-decoration: none; margin-top: 6px; }
+.sx-pcard-name:hover { color: var(--hb-pink); }
+.sx-pcard-line { font-family: var(--hb-note); font-size: 13px; color: var(--hb-ink-2); margin: 0; }
+.sx-pcard-links { display: flex; gap: 12px; align-items: baseline; margin: 0; font-size: 12px; }
+.sx-pcard-more { color: var(--hb-ink-3); font-size: 12px; }
+.sx-pcard.is-lib { padding: 10px 12px; border: var(--hb-border) dashed var(--hb-ink-3); }
+.sx-thumb { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: var(--hb-paper-sunk); }
+.sx-thumb-live { position: absolute; left: 0; top: 0; width: 200%; height: 200%; transform: scale(0.5); transform-origin: 0 0; padding: 16px; box-sizing: border-box; display: flex; flex-direction: column; pointer-events: none; }
+.sx-thumb-live > * { flex: 1 1 auto; min-height: 0; }
+.sx-thumb-none { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--hb-readout); font-size: 19px; color: var(--hb-ink-3); }
+.sx-recipes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 16px; }
+.sx-recipes li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px dashed var(--hb-ink-4); min-width: 0; }
+.sx-recipes a { color: var(--hb-ink); font-size: 13px; }
+.sx-recipes a:hover { color: var(--hb-pink); }
+.sx-recipes span { font-size: 12px; color: var(--hb-ink-3); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (pointer: coarse) { .sx-recipes a, .sx-pcard-links a, .sx-pcard-name { display: inline-flex; align-items: center; min-height: 44px; } }

@@ -32,6 +32,8 @@ try {
       const sel = (el) => { const c = String(el.className?.baseVal ?? el.className ?? '').trim().split(/\s+/).filter((x) => x.startsWith('hb-') || x.length <= 3).slice(0, 2); return el.tagName.toLowerCase() + (c.length ? '.' + c.join('.') : '') }
       const parentSel = (el) => { let e = el; while (e && !String(e.className?.baseVal ?? e.className ?? '').includes('hb-')) e = e.parentElement; return e ? sel(e) : sel(el) }
       for (const el of document.querySelectorAll('body *')) {
+        // a thumbnail drawn at a scale on purpose (aria-hidden) is not read at that size
+        if (el.closest('[aria-hidden="true"]')) continue
         const r = el.getBoundingClientRect()
         if (!r.width || !r.height) continue
         const cs = getComputedStyle(el)
