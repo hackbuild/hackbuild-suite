@@ -80,87 +80,87 @@
     ],
     "entry": "setup"
   },
-  "?stub#/examples/talk/chat": {
+  "?stub#/recipes/talk/chat": {
     "layout": "conversation",
     "setup": "(async () => { const x = window.hbExample; if (!x) throw new Error(\"no example mounted\"); if (x.sample) await x.sample() })()"
   },
-  "?stub#/examples/talk/think": {
+  "?stub#/recipes/talk/think": {
     "layout": "conversation",
     "setup": "(async () => { const x = window.hbExample; if (!x) throw new Error(\"no example mounted\"); if (x.sample) await x.sample() })()"
   },
-  "?stub#/examples/talk/json": {
+  "?stub#/recipes/talk/json": {
     "layout": "conversation",
     "setup": "(async () => { const x = window.hbExample; if (!x) throw new Error(\"no example mounted\"); if (x.sample) await x.sample() })()"
   },
-  "?stub#/examples/talk/memory": {
+  "?stub#/recipes/talk/memory": {
     "layout": "conversation",
     "setup": "(async () => { const x = window.hbExample; if (!x) throw new Error(\"no example mounted\"); if (x.sample) await x.sample() })()"
   },
-  "?stub#/examples/talk/character-card": {
+  "?stub#/recipes/talk/character-card": {
     "layout": "conversation",
     "setup": "(async () => { const x = window.hbExample; if (!x) throw new Error(\"no example mounted\"); if (x.sample) await x.sample() })()"
   },
-  "?stub#/examples/listen/transcribe": {
+  "?stub#/recipes/listen/transcribe": {
     "layout": "drop-first",
     "setup": "(async () => { const x = window.hbExample; if (!x) throw new Error(\"no example mounted\"); if (x.sample) await x.sample() })()"
   },
-  "?stub#/examples/listen/dictate": {
+  "?stub#/recipes/listen/dictate": {
     "layout": "stage-rack",
     "setup": "(async () => { const x = window.hbExample; if (!x) throw new Error(\"no example mounted\"); if (x.sample) await x.sample() })()"
   },
-  "?stub#/examples/listen/speak": {
+  "?stub#/recipes/listen/speak": {
     "layout": "stage-rack",
     "setup": "(async () => { const x = window.hbExample; if (!x) throw new Error(\"no example mounted\"); if (x.sample) await x.sample() })()"
   },
-  "?stub#/examples/listen/lipsync": {
+  "?stub#/recipes/listen/lipsync": {
     "layout": "stage-rack",
     "setup": "(async () => { const x = window.hbExample; if (!x) throw new Error(\"no example mounted\"); if (x.sample) await x.sample() })()"
   },
-  "?stub#/examples/see/detect": {
+  "?stub#/recipes/see/detect": {
     "layout": "canvas-rail",
     "setup": "(async () => { const x = window.hbExample; if (!x) throw new Error(\"no example mounted\"); if (x.sample) await x.sample() })()"
   },
-  "?stub#/examples/see/cut-out": {
+  "?stub#/recipes/see/cut-out": {
     "layout": "canvas-rail",
     "setup": "(async () => { const x = window.hbExample; if (!x) throw new Error(\"no example mounted\"); if (x.sample) await x.sample() })()"
   },
-  "?stub#/examples/see/depth": {
+  "?stub#/recipes/see/depth": {
     "layout": "canvas-rail",
     "setup": "(async () => { const x = window.hbExample; if (!x) throw new Error(\"no example mounted\"); if (x.sample) await x.sample() })()"
   },
-  "?stub#/examples/see/ask": {
+  "?stub#/recipes/see/ask": {
     "layout": "canvas-rail",
     "setup": "(async () => { const x = window.hbExample; if (!x) throw new Error(\"no example mounted\"); if (x.sample) await x.sample() })()"
   },
-  "?stub#/examples/make/image": {
+  "?stub#/recipes/make/image": {
     "layout": "stage-rack",
     "setup": "(async () => { const x = window.hbExample; if (!x) throw new Error(\"no example mounted\"); if (x.sample) await x.sample() })()"
   },
-  "?stub#/examples/make/relief": {
+  "?stub#/recipes/make/relief": {
     "layout": "stage-rack",
     "setup": "(async () => { const x = window.hbExample; if (!x) throw new Error(\"no example mounted\"); if (x.sample) await x.sample() })()"
   },
-  "?stub#/examples/move/avatar": {
+  "?stub#/recipes/move/avatar": {
     "layout": "stage-rack",
     "setup": "(async () => { const x = window.hbExample; if (!x) throw new Error(\"no example mounted\"); if (x.sample) await x.sample() })()"
   },
-  "?stub#/examples/move/retarget": {
+  "?stub#/recipes/move/retarget": {
     "layout": "stage-rack",
     "setup": "(async () => { const x = window.hbExample; if (!x) throw new Error(\"no example mounted\"); if (x.sample) await x.sample() })()"
   },
-  "?stub#/examples/move/ik": {
+  "?stub#/recipes/move/ik": {
     "layout": "stage-rack",
     "setup": "(async () => { const x = window.hbExample; if (!x) throw new Error(\"no example mounted\"); if (x.sample) await x.sample() })()"
   },
-  "?stub#/examples/move/gait": {
+  "?stub#/recipes/move/gait": {
     "layout": "stage-rack",
     "setup": "(async () => { const x = window.hbExample; if (!x) throw new Error(\"no example mounted\"); if (x.sample) await x.sample() })()"
   },
-  "?stub#/examples/think/drives": {
+  "?stub#/recipes/think/drives": {
     "layout": "stage-rack",
     "setup": "(async () => { const x = window.hbExample; if (!x) throw new Error(\"no example mounted\"); if (x.sample) await x.sample() })()"
   },
-  "?stub#/examples/think/cameras": {
+  "?stub#/recipes/think/cameras": {
     "layout": "stage-rack",
     "setup": "(async () => { const x = window.hbExample; if (!x) throw new Error(\"no example mounted\"); if (x.sample) await x.sample() })()"
   },

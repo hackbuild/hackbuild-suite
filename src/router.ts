@@ -23,7 +23,11 @@ export const router = createRouter({
   routes: [
     { path: '/', name: 'home', component: () => import('./views/HomeView.vue'), meta: { full: true } },
     // an example, one job in one file (rebuild plan 4); a group single file carries none
-    ...(__GROUP__ ? [] : [{ path: '/examples/:job/:id', name: 'example', component: () => import('./examples/ExampleView.vue'), meta: { full: true } }]),
+    ...(__GROUP__ ? [] : [
+      { path: '/recipes/:job/:id', name: 'example', component: () => import('./examples/ExampleView.vue'), meta: { full: true } },
+      // the examples became recipes (docs plan); old links still land
+      { path: '/examples/:job/:id', redirect: (to: { params: Record<string, string | string[]> }) => `/recipes/${String(to.params.job)}/${String(to.params.id)}` },
+    ]),
     // a page per view (docs plan); a group single file carries none
     ...(__GROUP__ ? [] : [{ path: '/parts/:id', name: 'part', component: () => import('./docs/PartPage.vue'), meta: { full: true } }]),
     // the explorers (rebuild plan 4), one folder each; a group single file carries none

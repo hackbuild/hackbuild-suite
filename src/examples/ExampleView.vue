@@ -8,6 +8,7 @@ import { HbButton, HbCodeBlock } from '@virgilvox/hackbuild-ui'
 import { STUB, exampleFile, findExample, installLine, loadExample, loadSource, npmUrl, readmeUrl, type Example } from './registry'
 import { chipPick } from '../shell/chip'
 import { logEvent } from '../shell/shell'
+import { madeFrom, type MadeFrom } from '../docs/made-from'
 
 const route = useRoute()
 const def = computed(() => findExample(String(route.params.job), String(route.params.id)))
@@ -15,6 +16,8 @@ const host = ref<HTMLElement | null>(null)
 const source = ref(false)
 const code = ref('')
 const failed = ref('')
+// the parts and libraries this recipe is made from, read from its source
+const made = ref<MadeFrom | null>(null)
 let ex: Example | null = null
 let run = 0
 
@@ -30,7 +33,9 @@ watch([def, host], async ([d, h]) => {
   source.value = false
   code.value = ''
   failed.value = ''
+  made.value = null
   if (!d || !h) return
+  void loadSource(d).then((src) => { if (mine === run) made.value = madeFrom(src, d.packages) })
   try {
     const mount = await loadExample(d)
     // the gate and the smokes, and only they, open ?stub: stand ins for this machine and the network
@@ -64,7 +69,13 @@ const install = computed(() => (def.value ? installLine(def.value) : ''))
     </section>
     <footer class="hb-dock sx-ex-foot">
       <HbButton :aria-pressed="source" @click="toggle">{{ source ? 'result' : 'source' }}</HbButton>
-      <code class="sx-ex-install" :title="install">npm install <template v-for="p in [...def.packages, '@virgilvox/hackbuild-ui']" :key="p"><a class="hb-link" :href="npmUrl(p)" target="_blank" rel="noopener">{{ p }}</a>{{ ' ' }}</template></code>
+      <p class="sx-ex-made" aria-label="made from">
+        <span class="hb-label">made from</span>
+        <template v-if="made">
+          <RouterLink v-for="m in made.parts" :key="m.view" class="sx-ex-part" :to="m.path">{{ m.page.title }}</RouterLink>
+          <a v-for="l in made.libraries" :key="l" class="sx-ex-lib" :href="npmUrl(l)" target="_blank" rel="noopener">{{ l.replace('@hackbuild/', '') }}</a>
+        </template>
+      </p>
       <a class="hb-link" :href="readmeUrl(def)" target="_blank" rel="noopener">readme</a>
     </footer>
   </main>

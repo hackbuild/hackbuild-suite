@@ -16,6 +16,14 @@ html, body, #app { height: 100%; margin: 0; }
 /* an example: the layout fills, the foot holds source, install and readme */
 .sx-ex { display: flex; flex-direction: column; height: calc(100dvh - 52px); }
 .sx-ex-live { flex: 1 1 auto; min-height: 0; }
+/* the made from line of a recipe, in its foot: parts link to their pages, libraries to their readmes */
+.sx-ex-made { flex: 1 1 auto; min-width: 0; align-self: center; display: flex; align-items: center; gap: 10px; margin: 0; overflow: hidden; white-space: nowrap; font-size: 12px; }
+.sx-ex-made > * { flex: none; }
+@media (max-width: 560px) { .sx-ex-made > .hb-label { display: none; } }
+.sx-ex-part { font-family: var(--hb-utility); font-weight: 700; color: var(--hb-ink); }
+.sx-ex-lib { color: var(--hb-ink-2); }
+.sx-ex-part:hover, .sx-ex-lib:hover { color: var(--hb-pink); }
+@media (pointer: coarse) { .sx-ex-made a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; } }
 /* hackbuild-ui 0.10.3 puts the body in row 2 always, so row 1 stays an empty auto row */
 .sx-ex-live > .hb-lay { height: 100%; grid-template-rows: auto minmax(0, 1fr); }
 .sx-ex-src { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 16px; display: grid; gap: 16px; align-content: start; }

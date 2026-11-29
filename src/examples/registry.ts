@@ -41,7 +41,7 @@ const key = (e: { job: string; id: string }) => `../../examples/${e.job}/${e.id}
 export const JOBS: { id: string; title: string }[] = index.jobs
 export const EXAMPLES: ExampleDef[] = (index.examples as ExampleDef[]).filter((e) => key(e) in modules)
 
-export const examplePath = (e: { job: string; id: string }) => `/examples/${e.job}/${e.id}`
+export const examplePath = (e: { job: string; id: string }) => `/recipes/${e.job}/${e.id}`
 export const exampleFile = (e: { job: string; id: string }) => `examples/${e.job}/${e.id}/example.ts`
 export const findExample = (job: string, id: string) => EXAMPLES.find((e) => e.job === job && e.id === id)
 export const loadExample = (e: ExampleDef) => modules[key(e)]!().then((m) => m.default)
