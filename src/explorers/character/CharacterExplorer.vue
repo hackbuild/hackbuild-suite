@@ -287,7 +287,7 @@ onBeforeUnmount(() => {
               <div class="hb-gate-checks">
                 <HbGateCheck label="brain" :state="brainCheck.state" :value="brainCheck.value" :note="brainCheck.note" />
                 <HbGateCheck label="voice" :state="voiceCheck.state" :value="voiceCheck.value" :note="voiceCheck.note" />
-                <HbGateCheck label="memory" :state="memoryState" :value="memoryState === 'ok' ? 1 : 0.5" :note="memoryState === 'ok' ? `${notes.length} notes` : 'opening'" />
+                <HbGateCheck label="memory" :state="memoryState" :value="memoryState === 'ok' ? 1 : 0.5" :note="memoryState === 'ok' ? `${notes.length} ${notes.length === 1 ? 'note' : 'notes'}` : 'opening'" />
                 <HbGateCheck label="body" state="ok" :value="1" :note="bodyName" />
               </div>
               <ModelSelect v-if="brainPick" job="chat" :pick="brainPick" variant="line" :go="false" />

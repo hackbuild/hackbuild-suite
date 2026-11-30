@@ -34,6 +34,21 @@ const onlyGroup = (group: string) => ({
   },
 })
 
+// The docs demos load their cc0 photos from samples/ beside the page. A
+// single file has nothing beside it, so there the running demo reads the
+// hosted copies (GitHub Pages sends access-control-allow-origin *). The
+// ?raw copy each page shows as its snippet keeps the relative path.
+const SAMPLES = 'https://hackbuild.github.io/hackbuild-suite/samples/'
+const hostedSamples = {
+  name: 'suite-hosted-samples',
+  enforce: 'pre' as const,
+  transform(code: string, id: string) {
+    if (id.includes('?') || !/\/src\/docs\/(parts\/[^/]+|libs)\/[^/]+\.ts$/.test(id)) return null
+    const out = code.replace(/(["'`])samples\//g, `$1${SAMPLES}`)
+    return out === code ? null : { code: out, map: null }
+  },
+}
+
 // Three outputs. Hosted (default): ES modules with one lazy chunk per tool,
 // for GitHub Pages and any http host, relative paths so it works under
 // /hackbuild-suite/. Single (--mode single): one HTML file with every chunk
@@ -49,7 +64,7 @@ export default defineConfig(({ mode }) => {
     // hosted build only, at the root so its scope covers the page. The single
     // file builds never carry it: file:// has no service workers.
     publicDir: single ? false : 'public',
-    plugins: single ? [unusedWasmUrl, ...(group ? [onlyGroup(group)] : []), vue(), viteSingleFile({ removeViteModuleLoader: true })] : [vue()],
+    plugins: single ? [unusedWasmUrl, hostedSamples, ...(group ? [onlyGroup(group)] : []), vue(), viteSingleFile({ removeViteModuleLoader: true })] : [vue()],
     // a library's fold, packages/<name>/how.ts in its tarball (design D8);
     // the exports map leaves it out, so it resolves by path
     resolve: { alias: [{ find: /^@hackbuild\/([a-z-]+)\/how$/, replacement: `${HERE}node_modules/@hackbuild/$1/how.ts` }] },

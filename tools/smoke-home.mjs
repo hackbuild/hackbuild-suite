@@ -44,7 +44,9 @@ try {
       modal: [...document.querySelectorAll('.hb-modal, [role=dialog]')].some(vis),
       bars: document.querySelectorAll('[data-ux~="bar"]').length,
       barHeight: bar?.getBoundingClientRect().height ?? 0,
-      barControls: bar ? [...bar.querySelectorAll('button,a,input,select')].filter(vis).length : 0,
+      // the mark is the way home, not a control: counted on its own
+      barControls: bar ? [...bar.querySelectorAll('button,a,input,select')].filter(vis).filter((e) => !e.classList.contains('sx-home')).length : 0,
+      home: bar?.querySelector('a.sx-home')?.getAttribute('href') ?? '',
       here: document.querySelector('.hb-docnav-link.is-here')?.getAttribute('href') ?? '',
       title: document.querySelector('.sx-index h1.hb-display')?.textContent?.trim() ?? '',
       who: document.querySelector('.sx-index-who')?.textContent?.trim() ?? '',
@@ -61,6 +63,7 @@ try {
   if (home.bars !== 1) fail(`${home.bars} bars`)
   if (home.barHeight > 52) fail(`the bar is ${home.barHeight} px`)
   if (home.barControls !== 2) fail(`the bar should hold the name and the menu, not ${home.barControls} controls`)
+  if (!/#\/$/.test(home.home)) fail(`the mark should lead to the index, not ${home.home || 'nowhere'}`)
   if (home.here !== '#/') fail(`the nav marks ${home.here || 'nothing'} as here`)
   if (!home.title || !home.who) fail('no title or no line on who it is for')
   if (!/npm install/.test(home.install)) fail('no install line')

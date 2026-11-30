@@ -27,7 +27,8 @@ try {
   for (const page of pages) {
     await p.goto(base + page, { waitUntil: 'load' }).catch(() => {})
     await new Promise((r) => setTimeout(r, 400))
-    const found = await p.evaluate((MIN) => {
+    // a hosted page reloads once on a first visit (cross-origin isolation): look again after it
+    const look = () => p.evaluate((MIN) => {
       const out = []
       const sel = (el) => { const c = String(el.className?.baseVal ?? el.className ?? '').trim().split(/\s+/).filter((x) => x.startsWith('hb-') || x.length <= 3).slice(0, 2); return el.tagName.toLowerCase() + (c.length ? '.' + c.join('.') : '') }
       const parentSel = (el) => { let e = el; while (e && !String(e.className?.baseVal ?? e.className ?? '').includes('hb-')) e = e.parentElement; return e ? sel(e) : sel(el) }
@@ -51,6 +52,7 @@ try {
       }
       return out
     }, MIN)
+    const found = await look().catch(async () => { await new Promise((r) => setTimeout(r, 2000)); return look() })
     for (const f of found) add(f, page)
   }
 } finally { await b.close(); rmSync(profile, { recursive: true, force: true }) }

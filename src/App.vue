@@ -111,6 +111,7 @@ function runPalette(key: string) {
   } else COMMANDS[key]?.run()
 }
 function menu(v: string) {
+  if (v === 'docs') return void router.push('/')
   open(v as Overlay)
 }
 

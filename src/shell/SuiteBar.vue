@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // The one bar (rebuild plan 2.1, after hackle): the mark, the tool name that
 // opens the switcher, one model chip for the current tool, and one menu.
+// The mark and the menu's first row lead back to the docs index.
 import { defineAsyncComponent } from 'vue'
-import { HbDropdown, HbHeader, type HbDropdownItem } from '@virgilvox/hackbuild-ui'
+import { HbDropdown, HbHeader, HbMark, type HbDropdownItem } from '@virgilvox/hackbuild-ui'
 import type { ModelPick } from '@hackbuild/ai-views'
 
 const props = defineProps<{ name: string; pick: ModelPick | null }>()
@@ -12,6 +13,7 @@ const emit = defineEmits<{ switcher: []; menu: [value: string] }>()
 const ModelSelect = defineAsyncComponent(() => import('@hackbuild/ai-views/vue').then((m) => m.ModelSelect))
 
 const MENU: HbDropdownItem[] = [
+  { label: 'docs', value: 'docs' },
   { label: 'project', value: 'project' },
   { label: 'settings', value: 'settings' },
   { label: 'keys', value: 'keys' },
@@ -21,6 +23,7 @@ const MENU: HbDropdownItem[] = [
 
 <template>
   <HbHeader>
+    <template #logo><RouterLink to="/" class="sx-home" aria-label="the docs"><HbMark class="hb-logo" :size="28" /></RouterLink></template>
     <h1><button type="button" class="sx-name" aria-haspopup="dialog" :aria-label="`${props.name}. switch tool`" @click="emit('switcher')">{{ props.name }}<span>.</span></button></h1>
     <div class="hb-header-end">
       <!-- the yard's readout chips, setup and commands, as hackle's header held them -->

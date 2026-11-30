@@ -6,6 +6,9 @@ html, body, #app { height: 100%; margin: 0; }
 
 /* the tool name in the bar is the switcher: the h1's face, as a button */
 .sx-name { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; min-height: 44px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sx-home { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; color: inherit; }
+.sx-home:focus-visible { outline: 2px solid var(--hb-pink); outline-offset: 2px; }
+@media (pointer: coarse) { .sx-home { min-width: 44px; min-height: 44px; } }
 .sx-name:focus-visible { outline: 2px solid var(--hb-pink); outline-offset: 2px; }
 
 /* the docs pages and the recipes draw edge to edge under the bar */
@@ -17,6 +20,8 @@ html, body, #app { height: 100%; margin: 0; }
 /* the made from line of a recipe, in its foot: parts link to their pages, libraries to their readmes */
 .sx-ex-made { flex: 1 1 auto; min-width: 0; align-self: center; display: flex; align-items: center; gap: 10px; margin: 0; overflow-x: auto; scrollbar-width: none; white-space: nowrap; font-size: 12px; }
 .sx-ex-made > * { flex: none; }
+/* .hb p gives a paragraph a bottom gap, which lifted the line off the foot's centre */
+.sx-ex-foot > .sx-ex-made { margin: 0; }
 @media (max-width: 560px) { .sx-ex-made > .hb-label { display: none; } }
 .sx-ex-part { font-family: var(--hb-utility); font-weight: 700; color: var(--hb-ink); }
 .sx-ex-lib { color: var(--hb-ink-2); }
@@ -45,6 +50,8 @@ html, body, #app { height: 100%; margin: 0; }
 .sx-doc-head h1 { margin: 0; }
 .sx-doc-line { font-family: var(--hb-note); font-size: 15px; color: var(--hb-ink-2); margin: 6px 0 0; }
 .sx-doc-head h1 + .sx-doc-line { margin-top: 12px; }
+.sx-doc-viewdoc { margin: 0 0 12px; }
+.sx-doc .sx-doc-viewdoc code { font-family: var(--hb-utility); font-size: 13px; color: var(--hb-ink); border: 0; padding: 0 3px; background: var(--hb-paper-sunk); }
 .sx-doc-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; }
 .sx-doc-links code { font-family: var(--hb-utility); background: var(--hb-paper-sunk); padding: 2px 6px; }
 .sx-doc-view { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -75,7 +82,8 @@ html, body, #app { height: 100%; margin: 0; }
 /* two cards a row on a phone: half the scroll */
 @media (max-width: 560px) { .sx-cards-doc { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .sx-pcard-line, .sx-pcard-more { display: none; } .sx-pcard-name { font-size: 14px; } }
 .sx-pcard { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.sx-pcard-thumb { display: block; border: var(--hb-border) solid var(--hb-ink); box-shadow: 3px 3px 0 var(--hb-ink); }
+/* the thumbnail is a link: without its own colour the view inside it took the browser's link blue */
+.sx-pcard-thumb { display: block; color: var(--hb-ink); text-decoration: none; border: var(--hb-border) solid var(--hb-ink); box-shadow: 3px 3px 0 var(--hb-ink); }
 .sx-pcard-thumb:hover { box-shadow: 3px 3px 0 var(--hb-pink); }
 .sx-pcard-name { font-family: var(--hb-utility); font-size: 15px; font-weight: 700; color: var(--hb-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; margin-top: 6px; }
 .sx-pcard-name:hover { color: var(--hb-pink); }
@@ -92,7 +100,7 @@ html, body, #app { height: 100%; margin: 0; }
 .sx-recipes a { color: var(--hb-ink); font-size: 13px; }
 .sx-recipes a:hover { color: var(--hb-pink); }
 .sx-recipes span { font-size: 12px; color: var(--hb-ink-3); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (pointer: coarse) { .sx-recipes a, .sx-pcard-links a, .sx-pcard-name { display: inline-flex; align-items: center; min-height: 44px; } }
+@media (pointer: coarse) { .sx-recipes a, .sx-pcard-links a, .sx-pcard-name { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; } }
 
 /* an app's made from line, at the top of its first panel */
 .sx-app-line { margin: 0 0 8px; font-size: 12px; line-height: 1.6; color: var(--hb-ink-2); }

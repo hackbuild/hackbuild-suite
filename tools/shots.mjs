@@ -37,6 +37,7 @@ const SMALL = `(() => {
     const r = el.getBoundingClientRect(); const s = getComputedStyle(el)
     if (!r.width || !r.height || s.visibility === 'hidden') continue
     if (s.display === 'inline') continue // a link inside a sentence: exempt under wcag 2.5.8
+    if (el.closest('[inert]')) continue // an inert preview (the index thumbnails) takes no press
     if (el.getAttribute('aria-hidden') === 'true' && el.tabIndex < 0) continue // a hidden file input a button opens: not a target
     const lab = el.tagName === 'INPUT' && el.closest('label') // a checkbox or radio whose label is the target
     if (lab) { const lr = lab.getBoundingClientRect(); if (lr.width >= 44 && lr.height >= 44) continue }

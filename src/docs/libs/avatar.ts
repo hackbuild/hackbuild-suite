@@ -38,7 +38,7 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
       avatar = next;
       scene.add(avatar.root);
       const bones = Object.keys(avatar.bones).length;
-      line.textContent = `${avatar.format}, ${avatar.dialect}, ${bones} bones mapped${avatar.warnings.length ? `, ${avatar.warnings.length} warnings: ${avatar.warnings[0]}` : ", no warnings"}`;
+      line.textContent = `${avatar.format}, ${avatar.dialect}, ${bones} bones mapped${avatar.warnings.length ? `, ${avatar.warnings.length} ${avatar.warnings.length === 1 ? "warning" : "warnings"}: ${avatar.warnings[0]}` : ", no warnings"}`;
     } catch (err) {
       line.textContent = `it did not load: ${err instanceof Error ? err.message : String(err)}`;
     }

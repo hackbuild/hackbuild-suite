@@ -204,6 +204,7 @@ onBeforeUnmount(() => {
         <HbSlider v-model="confidence" label="confidence" :min="0.05" :max="0.95" :step="0.05" />
         <HbButton @click="findAll">find again</HbButton>
       </HbFold>
+      <!-- last, not first: at 390 the line above the select pushed the pink find below the fold -->
       <AppParts app="masks" />
     </template>
     <template #tab-mask>

@@ -15,6 +15,8 @@ const host = ref<HTMLElement | null>(null)
 const code = ref('')
 const failed = ref('')
 const vue = computed(() => vueLine(props.view))
+// the view's own doc sentence, its `names` set as code
+const doc = computed(() => (facts.value?.doc ?? '').split(/`([^`]+)`/).map((text, i) => ({ text, code: i % 2 === 1 })))
 // long lines wrap on a phone instead of running off the side
 const narrow = typeof matchMedia !== 'undefined' && matchMedia('(max-width: 560px)').matches
 let demo: Demo | null = null
@@ -51,7 +53,7 @@ onBeforeUnmount(() => {
 <template>
   <section class="sx-doc-view" :data-view="view">
     <h2 class="sx-doc-h2">{{ first ? 'running alone' : view }}</h2>
-    <p v-if="!first && facts?.doc" class="sx-doc-line">{{ facts.doc }}</p>
+    <p v-if="facts?.doc" class="sx-doc-line sx-doc-viewdoc"><code v-if="first">{{ view }}</code>{{ first ? ' ' : '' }}<template v-for="(d, i) in doc" :key="i"><code v-if="d.code">{{ d.text }}</code><template v-else>{{ d.text }}</template></template></p>
     <HbDemo>
       <div class="sx-doc-frame" :class="{ 'is-sized': !!page.frame?.[view] }" :style="page.frame?.[view] ? { height: `${page.frame[view]}px` } : undefined">
         <div ref="host" class="sx-doc-host" />
