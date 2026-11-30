@@ -15,6 +15,7 @@ import { MEMORY_WASM_BASE64 } from '@hackbuild/memory/inline'
 import { SegmentCutter, type Engine } from '@hackbuild/speak'
 import { characterStage, type CharacterStageHandle, type Speech, type Verb } from '@hackbuild/motion-views/vanilla'
 import { AvatarDrop } from '@hackbuild/motion-views/vue'
+import { CUBISM_CORE_LICENCE, createLive2D, filesFrom, modelFromFiles, type Live2DModel } from '@hackbuild/live2d'
 import { HbFold, HbGateCheck, HbMicButton, HbRack, HbSelect, HbSlider, HbToggleRow } from '@virgilvox/hackbuild-ui'
 import AppParts from '../../docs/AppParts.vue'
 import { chipPick } from '../../shell/chip'
@@ -160,10 +161,70 @@ const VERBS = computed<Verb[]>(() => [
 ])
 const dropOptions = { label: 'load a body file', hint: 'drop a vrm, glb, gltf or fbx here' }
 function useBody(e: { files: readonly unknown[] }) {
+  dropLive2D()
   void stage.value?.show(e.files as never)
 }
 function placeholder() {
+  dropLive2D()
   stage.value?.showPlaceholder()
+}
+// a live2d body (ferrule took live2d models too): drawn on a canvas over the 3d stage, its mouth
+// on the same lip sync level the 3d body's mouth reads, its head toward the pointer, a motion at
+// the start of each spoken line. Live2D's cubism core loads from live2d the first time.
+const l2d = shallowRef<Live2DModel | null>(null)
+// made here and placed in the stage's subject, under its corner tools; hidden until a model opens
+const l2dCanvas = shallowRef<HTMLCanvasElement | null>(null)
+const l2dNote = ref('')
+const l2dIn = ref<HTMLInputElement | null>(null)
+const l2dDir = ref<HTMLInputElement | null>(null)
+let mouthOpen = 0
+let l2dRaf = 0
+// the stage's body runs a LipSync each frame; reading its frames gives the mouth level the
+// live2d face uses, without a second analyser on the same audio
+function tapLips() {
+  const lip = stage.value?.body?.lip as { update: (t: number, dt: number) => { open: number }; __tapped?: boolean } | undefined
+  if (!lip || lip.__tapped) return
+  const update = lip.update.bind(lip)
+  lip.update = (t, dt) => { const f = update(t, dt); mouthOpen = f.open; return f }
+  lip.__tapped = true
+}
+function dropLive2D() {
+  cancelAnimationFrame(l2dRaf)
+  l2d.value?.dispose()
+  l2d.value = null
+  l2dNote.value = ''
+  if (l2dCanvas.value) l2dCanvas.value.style.display = 'none'
+}
+async function useLive2D(list: FileList | null) {
+  if (!list?.length || !l2dCanvas.value) return
+  dropLive2D()
+  l2dNote.value = 'reading the live2d model.'
+  try {
+    const src = await modelFromFiles(await filesFrom(list))
+    l2dCanvas.value.style.display = 'block'
+    l2dNote.value = `opening ${src.name}. ${CUBISM_CORE_LICENCE}`
+    const m = await createLive2D(l2dCanvas.value, src, { frame: framing.value })
+    l2d.value = m
+    bodyName.value = `${m.name}, a live2d model`
+    l2dNote.value = `${m.expressions.length} expressions, ${Object.values(m.motions).reduce((a, b) => a + b, 0)} motions${m.missing.length ? `; ${m.missing.length} files it names are missing` : ''}. the cubism core is live2d's, under its own licence.`
+    tapLips()
+    const tick = () => { m.mouth(mouthOpen); l2dRaf = requestAnimationFrame(tick) }
+    l2dRaf = requestAnimationFrame(tick)
+  } catch (e) {
+    l2dNote.value = e instanceof Error ? e.message : String(e)
+  }
+}
+function l2dMotion() {
+  const m = l2d.value
+  if (!m) return
+  const groups = Object.keys(m.motions).filter((g) => !/idle/i.test(g))
+  if (groups.length) m.motion(groups[Math.floor(Math.random() * groups.length)]!)
+}
+function l2dLook(e: PointerEvent) {
+  const c = l2dCanvas.value
+  if (!c || !l2d.value) return
+  const b = c.getBoundingClientRect()
+  l2d.value.look(((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2)
 }
 // his own body by default, from the dog site; the stand in when it does not load (offline) or on ?stub
 let ownTry = false
@@ -248,25 +309,39 @@ onMounted(async () => {
       bodyName.value = e.placeholder ? (ownTry ? 'stand in body. his own body did not load here.' : 'stand in body') : ownTry ? 'his own body' : e.name
       bodyLoaded.value = !e.placeholder
       ownTry = false
+      tapLips()
     } else if (e.type === 'failed') {
       bodyName.value = ownTry ? 'stand in body. his own body did not load here.' : e.message
       ownTry = false
     }
     else if (e.type === 'framing') framing.value = e.framing
     else if (e.type === 'verb') {
-      if (e.id === 'turn') s.turn()
-      else if (e.id === 'frame') s.frame(framing.value === 'bust' ? 'full' : 'bust')
+      if (l2d.value && e.id !== 'frame') l2dMotion()
+      else if (e.id === 'turn') s.turn()
+      else if (e.id === 'frame') { const f = framing.value === 'bust' ? 'full' : 'bust'; s.frame(f); l2d.value?.frame(f) }
       else if (e.id === 'wave') s.gesture('wave')
     }
   }))
   wearOwn()
   // gesture while speaking: a nod at the start of each line
-  offs.push(watch(caption, (t) => { if (t && awake.value) s.gesture('nod') }))
+  offs.push(watch(caption, (t) => { if (t && awake.value) { s.gesture('nod'); l2dMotion() } }))
+  const c = document.createElement('canvas')
+  c.className = 'sx-l2d'
+  c.setAttribute('aria-label', 'the live2d body')
+  c.style.display = 'none'
+  c.addEventListener('pointermove', l2dLook)
+  const subject = stageEl.value!.querySelector('.hb-lay-subject')
+  subject?.insertBefore(c, subject.querySelector('.hb-ov'))
+  l2dCanvas.value = c
+  const ro = new ResizeObserver(() => l2d.value?.resize())
+  ro.observe(c)
+  offs.push(() => ro.disconnect())
 })
 
 onBeforeUnmount(() => {
   offs.forEach((f) => f())
   voice.stop()
+  dropLive2D()
   stage.value?.dispose()
   chipPick.value = null
 })
@@ -340,6 +415,14 @@ onBeforeUnmount(() => {
               <div class="sx-x-pad">
                 <AvatarDrop :options="dropOptions" @use="useBody" />
                 <p class="sx-x-row">
+                  <button type="button" class="hb-btn" @click="l2dIn?.click()">a live2d zip or files</button>
+                  <button type="button" class="hb-btn" @click="l2dDir?.click()">a live2d folder</button>
+                  <button v-if="l2d" type="button" class="hb-btn" @click="dropLive2D(); bodyName = 'stand in body'">back to the 3d body</button>
+                  <input ref="l2dIn" type="file" multiple hidden accept=".zip,.json,.moc3,.png" aria-label="pick a live2d zip or its files" @change="useLive2D(($event.target as HTMLInputElement).files)" />
+                  <input ref="l2dDir" type="file" hidden webkitdirectory aria-label="pick a live2d model folder" @change="useLive2D(($event.target as HTMLInputElement).files)" />
+                </p>
+                <p v-if="l2dNote" class="hb-note" role="status" data-l2d-note>{{ l2dNote }}</p>
+                <p class="sx-x-row">
                   <button type="button" class="hb-btn" @click="stage?.turn()">turn around</button>
                   <button v-if="bodyLoaded" type="button" class="hb-btn" @click="placeholder">back to the stand in</button>
                   <button v-else-if="!STUB" type="button" class="hb-btn" @click="wearOwn">his own body</button>
@@ -389,4 +472,5 @@ onBeforeUnmount(() => {
   .sx-x { height: auto; min-height: calc(100svh - 52px); }
   .sx-x-thread { flex: none; }
 }
+:deep(.sx-l2d) { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--hb-paper-sunk, #ece6d6); }
 </style>
