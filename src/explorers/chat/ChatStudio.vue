@@ -21,8 +21,8 @@ import { PlanLog } from '@hackbuild/agents-views/vue'
 import { planBook, type PlanLogState } from '@hackbuild/agents-views'
 import { chipPick } from '../../shell/chip'
 import { chatTools, withTools } from './tools'
-import { connectMcp, type McpConnection } from '@hackbuild/agent/mcp'
-import { maskKey, webSearchTool } from '@hackbuild/agent/search'
+import { maskKey } from '@hackbuild/agent/search'
+import { outsideTools } from './outside'
 
 const STUB = new URLSearchParams(location.search).has('stub')
 const KEY = 'hb-x-chat'
@@ -139,46 +139,8 @@ const offThread = list.thread.subscribe((s) => (empty.value = !s.turns.length))
 const useTools = ref(false)
 const rounds = ref(6)
 const TOOLS = chatTools(() => ready)
-// an mcp server's tools (satchel-chat's endpoint row) and web search through tavily; the url and the
-// key stay in this browser's storage and go nowhere but the server and api.tavily.com
-const local = { get: (k: string) => { try { return localStorage.getItem(k) ?? '' } catch { return '' } }, set: (k: string, v: string) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k) } catch { /* storage blocked */ } } }
-const mcpUrl = ref(local.get('hb-chat-mcp') || 'http://127.0.0.1:7428/mcp')
-const mcp = shallowRef<McpConnection | null>(null)
-const mcpLine = ref('not connected.')
-const mcpBusy = ref(false)
-async function mcpConnect() {
-  if (mcpBusy.value) return
-  mcpBusy.value = true
-  mcpLine.value = `connecting to ${mcpUrl.value}.`
-  try {
-    await mcp.value?.close()
-    const c = await connectMcp(mcpUrl.value.trim())
-    mcp.value = c
-    local.set('hb-chat-mcp', mcpUrl.value.trim())
-    mcpLine.value = `${c.server.name}, ${c.tools.length} ${c.tools.length === 1 ? 'tool' : 'tools'}.`
-  } catch (e) {
-    mcp.value = null
-    mcpLine.value = e instanceof Error ? e.message : String(e)
-  } finally {
-    mcpBusy.value = false
-  }
-}
-async function mcpDisconnect() {
-  await mcp.value?.close()
-  mcp.value = null
-  mcpLine.value = 'not connected.'
-}
-const searchOn = ref(local.get('hb-chat-search') === 'on')
-const tavilyKey = ref(local.get('hb-chat-tavily'))
-watch(searchOn, (v) => local.set('hb-chat-search', v ? 'on' : ''))
-watch(tavilyKey, (v) => local.set('hb-chat-tavily', v.trim()))
-const SEARCH = webSearchTool({ key: () => tavilyKey.value })
-// page tools first; a server tool with a name already taken is left out
-const allTools = computed(() => {
-  const out = [...TOOLS]
-  for (const t of [...(mcp.value?.tools ?? []), ...(searchOn.value && tavilyKey.value.trim() ? [SEARCH] : [])]) if (!out.some((x) => x.name === t.name)) out.push(t)
-  return out
-})
+// an mcp server's tools and web search, from outside the page
+const { mcpUrl, mcp, mcpLine, mcpBusy, mcpConnect, mcpDisconnect, searchOn, tavilyKey, allTools, close: closeOutside } = outsideTools(TOOLS)
 const book = planBook()
 const plan = shallowRef<PlanLogState>(book.state())
 // the tools log follows the open chat: another chat, or a cleared one, starts it empty
@@ -243,7 +205,7 @@ onMounted(async () => {
   if (store) pick.update({ stored: await storedIds(store, jobRecords('chat')) })
 })
 onBeforeUnmount(() => {
-  void mcp.value?.close()
+  closeOutside()
   offList(), offThread(), offPick(), offLog(), offCleared(), voice.stop()
   list.thread.stop()
   if (chipPick.value === pick) chipPick.value = null

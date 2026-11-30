@@ -55,6 +55,9 @@ import { setSpeaking } from '../chat/dictation.ts'
 import type { Ears } from '../character/ears.ts'
 import { exportDoc, type UseDocument } from '../workspace/state'
 import { DOCK, dock, logEvent } from '../shell/shell'
+import { roomMemory } from './memory.ts'
+import { roomMic } from './mic.ts'
+import { roomDepth } from './depth.ts'
 
 const props = defineProps<{ doc: UseDocument<RoomBody> }>()
 
@@ -180,7 +183,7 @@ const voice = new RoomVoice({
   speaking: (on) => {
     hud.value = on ? 'talking' : 'idle'
     // the ears and any dictation do not hear the room's own voice
-    ears?.setTalking(on)
+    micEars()?.setTalking(on)
     setSpeaking(on)
   },
 })
@@ -214,70 +217,7 @@ watch([room.voiceEngine, room.voicePreset, room.voiceRate], () => { if (speakOn.
 
 // ------------------------------------------------------------- memory
 
-const mem = shallowRef<Memory | null>(null)
-const memItems = ref<HbMemoryEntry[]>([])
-const memQuery = ref('')
-const memKind = ref('')
-const memFound = ref<HbMemoryEntry[] | null>(null)
-async function memOpen(): Promise<Memory | null> {
-  if (mem.value) return mem.value
-  try {
-    const { memory } = await import('../memory/store.ts')
-    mem.value = await memory('room')
-    await memRefresh()
-  } catch (e) {
-    log('fail', `memory did not open: ${e instanceof Error ? e.message : String(e)}.`)
-  }
-  return mem.value
-}
-async function memRefresh() {
-  const m = mem.value
-  if (m) memItems.value = toEntries(m.all(), m.core.lines)
-}
-async function memSearch(q: string) {
-  const m = mem.value
-  if (!m || !q.trim()) { memFound.value = null; return }
-  memFound.value = traceEntries(await m.explain(q, { k: 6 }), m.all())
-}
-async function memAdd(e: { text: string; kind: string }) {
-  const m = await memOpen()
-  if (!m) return
-  const r = await m.add(e.text, { kind: e.kind as 'fact', meta: { from: 'room' } })
-  log('note', r.merged ? `strengthened a memory like: ${e.text}` : `kept in memory: ${e.text}`)
-  await memRefresh()
-}
-async function memForget(id: string) {
-  const m = mem.value
-  if (!m) return
-  await m.remove([Number(id)])
-  log('note', 'forgot one memory.')
-  await memRefresh()
-}
-async function memImport(file: File) {
-  const m = await memOpen()
-  if (!m) return
-  try {
-    const { readExport } = await import('../memory/kind.ts')
-    const n = await m.import(readExport(await file.text(), file.name))
-    log('note', `imported ${n} memories from ${file.name}.`)
-    await memRefresh()
-  } catch (e) {
-    log('fail', e instanceof Error ? e.message : String(e))
-  }
-}
-async function memConsolidate() {
-  const m = mem.value
-  if (!m) return
-  const r = await m.consolidate()
-  log('note', `consolidated memory: ${JSON.stringify(r)}.`.replace(/[{}"]/g, ''))
-  await memRefresh()
-}
-async function recall(text: string): Promise<string[]> {
-  const m = mem.value
-  if (!m || !m.size) return []
-  const r = await m.recall(text, { k: 3 })
-  return r.hits.map((h) => h.item.text)
-}
+const { mem, memItems, memQuery, memKind, memFound, memOpen, memRefresh, memSearch, memAdd, memForget, memImport, memConsolidate, recall } = roomMemory((k, t) => log(k, t))
 
 // ------------------------------------------------------------- run
 
@@ -397,54 +337,13 @@ function frame(dt: number, t: number) {
   c.sense(t, wd.pose, () => true, p.pixels, floor.value)
   if (p.fixation?.label) c.look(t, p.fixation.label)
   read(t)
-  if (depthSource.value === 'depth model' && t - depthAt >= 1) { depthAt = t; void modelDepth() }
+  depthModel.tick(t)
 }
 
 // ------------------------------------------------------------- depth model
 
-let depthAt = 0
-let depthBusy = false
-const depthId = computed(() => room.picks.value.depth ?? room.slots.value.find((s) => s.slot === 'depth')?.options?.[0]?.value ?? null)
-const depthState = computed(() => (depthId.value ? hub.states.value[depthId.value]?.state ?? 'none' : 'none'))
-/** The depth model on the eye image, through the hub; until it is in, depth is the eye's own render. */
-async function modelDepth() {
-  const id = depthId.value
-  const r = rig.value
-  if (depthBusy || !id || !r || depthState.value !== 'loaded') return
-  // the eye image: the inset when it shows, else a frame drawn for the model alone
-  let cv = insetOpen.value ? inset.value : null
-  if (!cv) {
-    cv = document.createElement('canvas')
-    cv.width = 192
-    cv.height = 108
-    r.drawInset(cv, 'what it sees', tone('--hb-pink') || '#e0457b')
-  }
-  depthBusy = true
-  const t0 = performance.now()
-  try {
-    const [{ depth }] = await Promise.all([import('@hackbuild/vision')])
-    const m = await depth(hub.hub(), cv, { model: id })
-    const mid = m.data[Math.floor(m.height / 2) * m.width + Math.floor(m.width / 2)] ?? 0
-    depthLine.value = `model depth ahead ${mid.toFixed(2)} of ${m.range[1].toFixed(2)} (relative), ${m.width} by ${m.height}, ${Math.round(performance.now() - t0)} ms (measured)`
-  } catch (e) {
-    depthLine.value = `the depth model failed: ${e instanceof Error ? e.message : String(e)}. depth comes from the eye's own render.`
-    depthSource.value = 'own render'
-  } finally {
-    depthBusy = false
-  }
-}
-// the first reading as soon as the model is in, even while the stage loop is paused off screen
-watch(depthState, (st) => { if (st === 'loaded' && depthSource.value === 'depth model') void modelDepth() })
-watch(depthSource, async (v) => {
-  if (v !== 'depth model') { depthLine.value = ''; return }
-  const { addVisionRuntimes } = await import('../vision/runtimes.ts')
-  await addVisionRuntimes()
-  const id = depthId.value
-  if (!id) { depthLine.value = 'no depth model in the rack. depth comes from the eye\'s own render.'; depthSource.value = 'own render'; return }
-  depthLine.value = `loading ${id}. until it is in, depth comes from the eye's own render.`
-  if (depthState.value !== 'loaded') await hub.load(id)
-  else void modelDepth()
-})
+const depthModel = roomDepth({ rig: () => rig.value, eye: () => (insetOpen.value ? inset.value : null), source: depthSource, line: depthLine })
+const depthState = depthModel.state
 
 /** The panes from the world, the mind and the senses after a pass. */
 function read(t: number) {
@@ -565,49 +464,7 @@ function menuAt(at: { x: number; y: number }) {
 
 // ------------------------------------------------------------- mic
 
-const mic = ref<MicState>('off')
-const micLevel = ref(0)
-let ears: Ears | null = null
-/** The live row that shows the words heard so far, swapped in place. */
-let hearingRow: number | undefined
-async function micStart() {
-  mic.value = 'asking'
-  try {
-    const [{ addTranscribeRuntimes }, { defaultTranscribeId }, { hubTranscriber }, { openEars }] = await Promise.all([
-      import('../transcribe/runtimes.ts'), import('@hackbuild/transcribe'), import('@hackbuild/listen'), import('../character/ears.ts'),
-    ])
-    await addTranscribeRuntimes()
-    const id = defaultTranscribeId(hub.env.value?.webgpu ?? false)
-    await hub.load(id)
-    const ctx = new AudioContext()
-    void ctx.resume().catch(() => undefined)
-    ears = await openEars(ctx, hubTranscriber(hub.hub(), { model: id }), {
-      state: (s) => { mic.value = s },
-      level: (v) => { micLevel.value = v },
-      interim: (i) => { hearingRow = log('note', `hearing: ${i.text}`, { id: hearingRow, live: true }) },
-      heard: (t) => {
-        if (hearingRow !== undefined) log('note', `heard: ${t}`, { id: hearingRow })
-        hearingRow = undefined
-        void send(t)
-      },
-      dropped: (why) => {
-        if (hearingRow !== undefined) log('note', `heard noise, not words: ${why}.`, { id: hearingRow })
-        else log('note', `the mic heard noise, not words: ${why}.`)
-        hearingRow = undefined
-      },
-      failed: (m) => log('fail', `the mic stopped: ${m}.`),
-    }, true)
-  } catch (e) {
-    const m = e instanceof Error ? e.message : String(e)
-    mic.value = /blocked/.test(m) ? 'blocked' : 'off'
-    log('fail', m)
-  }
-}
-function micStop() {
-  ears?.stop()
-  ears = null
-  mic.value = 'off'
-}
+const { mic, micLevel, micStart, micStop, ears: micEars } = roomMic(log, (t) => send(t))
 
 // ------------------------------------------------------------- header
 
@@ -854,7 +711,7 @@ watch(rig, (r) => {
     const sc = bind.screenOf
     el.room = {
       live, bubble, world: () => world.value, mind: () => mind.value, send, screenOf: (x: number, z: number) => sc(x, z, w.stage.camera, w.stage.renderer.domElement),
-      voice, run, injected, follow: tool.follow, roomBody, ears: () => ears, every: () => every.value,
+      voice, run, injected, follow: tool.follow, roomBody, ears: micEars, every: () => every.value,
     }
   }
 })

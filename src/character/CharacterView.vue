@@ -45,9 +45,10 @@ import { setSpeaking } from '../chat/dictation.ts'
 import { characterKind, CHARACTER_KIND, CHIPS, greetingOf, profileFor, systemOf, newCard } from './kind.ts'
 import type { CharacterStage } from './stage.ts'
 import { BUILT_IN, cardSink, EXT, extOf, LENGTHS, loadPresets, personaOf, planOf, REGISTERS, savePresets, setExt, withPersona, type Length, type Plan, type Register, type TierKey } from './sheet.ts'
-import type { Ears } from './ears.ts'
+import { benchMic } from './mic.ts'
 import { showBodyFiles } from '../stagekit/body.ts'
-import { BODY_ACCEPT, PERSONA_ACCEPT, personaFrom, sizeOf, slotOf, TWIN_EMPTY, VOICE_ACCEPT, whereLine, type SlotKey, type TwinExt } from './twin.ts'
+import { BODY_ACCEPT, PERSONA_ACCEPT, slotOf, TWIN_EMPTY, VOICE_ACCEPT, whereLine } from './twin.ts'
+import { twinSlots } from './twin-slots.ts'
 import type { DropRoute } from '@virgilvox/hackbuild-ui/vanilla'
 import how from '@hackbuild/character/how'
 
@@ -144,7 +145,7 @@ async function makeSpeaker(): Promise<void> {
     onSpeaking: (s) => {
       speaking.value = s
       cs?.setSpeaking(s)
-      ears?.setTalking(s)
+      micEars()?.setTalking(s)
       setSpeaking(s)
     },
     onStatus: (s) => { if (s.kind === 'failed' || s.kind === 'watchdog') logEvent('warn', `character voice: ${s.text} the next voice takes over.`) },
@@ -597,179 +598,16 @@ function menuPick(item: HbContextItem, say: string): void {
   send(say)
 }
 
-// The ears (step 13): hands free or push to talk, gated while speaking.
-const handsFree = ref(false)
-const micState = ref<MicState>('off')
-const micLevel = ref(0)
+// The ears (step 13): their own module
 const draft = ref('')
-let ears: Ears | null = null
-/** What the person had typed before the first live word of an utterance. */
-let typed: string | null = null
-let opening: Promise<Ears | null> | null = null
-async function openMicEars(): Promise<Ears | null> {
-  opening ??= (async () => {
-    micState.value = 'asking'
-    try {
-      const [{ addTranscribeRuntimes }, { defaultTranscribeId }, { hubTranscriber }, { openEars }] = await Promise.all([
-        import('../transcribe/runtimes.ts'), import('@hackbuild/transcribe'), import('@hackbuild/listen'), import('./ears.ts'),
-      ])
-      await addTranscribeRuntimes()
-      const id = defaultTranscribeId(hub.env.value?.webgpu ?? false)
-      await hold(id)
-      ctx ??= new AudioContext()
-      void ctx.resume().catch(() => undefined)
-      ears = await openEars(ctx, hubTranscriber(hub.hub(), { model: id }), {
-        state: (s) => { micState.value = s },
-        level: (v) => { micLevel.value = v },
-        // live words fill the composer while the person speaks, after what was typed
-        interim: (i) => {
-          typed ??= draft.value
-          draft.value = (typed ? `${typed} ` : '') + i.text
-        },
-        heard: (t) => {
-          typed = null
-          draft.value = t
-          void nextTick(() => {
-            draft.value = ''
-            send(t)
-          })
-        },
-        dropped: (w) => {
-          if (typed !== null) draft.value = typed
-          typed = null
-          logEvent('note', `character: the mic heard noise, not words: ${w}.`)
-        },
-        failed: (m) => logEvent('warn', `character: the mic stopped: ${m}.`),
-      }, handsFree.value)
-      ears.setTalking(speaking.value)
-      return ears
-    } catch (e) {
-      micState.value = /blocked/.test(why(e)) ? 'blocked' : 'off'
-      logEvent('warn', `character: ${why(e)}.`)
-      return null
-    } finally {
-      opening = null
-    }
-  })()
-  return opening
-}
-async function micStart(): Promise<void> {
-  const e = ears ?? (await openMicEars())
-  if (!e) return
-  if (handsFree.value) e.setHandsFree(true)
-  else e.press()
-}
-async function micStop(): Promise<void> {
-  if (!ears) return
-  if (handsFree.value) {
-    ears.stop()
-    ears = null
-  } else await ears.release()
-}
-watch(handsFree, (on) => {
-  ears?.setHandsFree(on)
-  if (!on && micState.value !== 'off' && ears) micState.value = 'off'
-})
+const { handsFree, micState, micLevel, micStart, micStop, ears: micEars } = benchMic({ draft, send: (t) => send(t), speaking: () => speaking.value, hold: (id) => hold(id), audio: () => (ctx ??= new AudioContext()) })
 
 // Twin mode (design 3.9, section 5 item 5): three slots filled only by a
 // dropped file. The body and voice are held in memory; "keep on this
 // device" stores them as local blobs the card points at, and unticking it
 // deletes them from this browser.
 const MODES = [{ label: 'character', value: 'character' }, { label: 'twin', value: 'twin' }]
-const mode = ref<'character' | 'twin'>('character')
-const twinBody = shallowRef<File | null>(null)
-const twinVoice = shallowRef<File | null>(null)
-const twinPersona = ref('')
-const twinError = ref('')
-const keep = ref(false)
-const twinEmpty = computed(() => !twinBody.value && !twinVoice.value && !twinPersona.value)
-const twinRows = computed<HbReasonRow[]>(() => {
-  const where = keep.value ? 'kept in this browser, local only.' : 'in this tab only, in memory.'
-  return [
-    { key: 'body', label: 'body', value: twinBody.value ? `${twinBody.value.name}, ${sizeOf(twinBody.value.size)}` : 'empty', why: twinBody.value ? where : 'drop a glb, vrm, pmx or pmd. the mannequin stands in until then.' },
-    { key: 'voice', label: 'voice', value: twinVoice.value ? `${twinVoice.value.name}, ${sizeOf(twinVoice.value.size)}` : 'empty', why: twinVoice.value ? `${where} pocket tts clones it at wake.` : 'drop a wav of your voice, 8 s or more.' },
-    { key: 'persona', label: 'persona', value: twinPersona.value || 'empty', why: twinPersona.value ? 'written into the character. it is text and exports with it.' : 'drop a persona json or a character card.' },
-  ]
-})
-async function ensureDoc(): Promise<void> {
-  if (!doc.doc.value) await doc.create(name.value)
-}
-const twinOf = (): TwinExt | undefined => extOf(card.value).twin
-async function storeTwin(): Promise<void> {
-  await ensureDoc()
-  const before = twinOf()
-  const t: TwinExt = { keep: true }
-  for (const [k, f] of [['body', twinBody.value], ['voice', twinVoice.value]] as const) {
-    if (f) t[k] = blobRef(await ws.putBlob(new Uint8Array(await f.arrayBuffer()), { name: f.name, type: f.type || (k === 'body' ? 'model/gltf-binary' : 'audio/wav'), local: true }))
-  }
-  doc.edit((c) => setExt(c, { twin: t }))
-  for (const k of ['body', 'voice'] as const) {
-    const h = before?.[k]?.$blob
-    if (h && h !== t[k]?.$blob) await ws.deleteBlob(h)
-  }
-}
-async function forgetTwin(): Promise<void> {
-  const t = twinOf()
-  if (!t) return
-  doc.edit((c) => {
-    const x = { ...extOf(c) }
-    delete x.twin
-    c.data.extensions = { ...c.data.extensions, [EXT]: x }
-    return c
-  })
-  for (const k of ['body', 'voice'] as const) if (t[k]) await ws.deleteBlob(t[k]!.$blob)
-}
-let restoring = false
-watch(keep, (on) => {
-  if (restoring) return
-  void (on ? storeTwin() : forgetTwin()).then(() => logEvent('note', `twin: ${whereLine(on)}`))
-})
-async function restoreTwin(): Promise<void> {
-  const t = twinOf()
-  if (!t) return
-  restoring = true
-  for (const k of ['body', 'voice'] as const) {
-    const b = t[k] && (await ws.getBlob(t[k]!.$blob))
-    if (b) (k === 'body' ? twinBody : twinVoice).value = new File([b.data as Uint8Array<ArrayBuffer>], b.name, { type: b.type })
-  }
-  keep.value = true
-  mode.value = 'twin'
-  await nextTick()
-  restoring = false
-}
-async function fillSlot(slot: SlotKey, files: File[]): Promise<void> {
-  const f = files[0]
-  if (!f) return
-  twinError.value = ''
-  if (slot === 'persona') {
-    try {
-      const p = personaFrom(JSON.parse(await f.text()))
-      await ensureDoc()
-      doc.edit((c) => withPersona(c, p))
-      twinPersona.value = `${p.name}, from ${f.name}`
-    } catch (e) {
-      twinError.value = e instanceof SyntaxError ? `${f.name} is not json.` : why(e) + '.'
-    }
-    return
-  }
-  ;(slot === 'body' ? twinBody : twinVoice).value = f
-  if (keep.value) await storeTwin()
-}
-async function clearSlot(slot: string): Promise<void> {
-  if (slot === 'persona') twinPersona.value = ''
-  else (slot === 'body' ? twinBody : twinVoice).value = null
-  if (keep.value && slot !== 'persona') await storeTwin()
-}
-const twinRoutes: DropRoute[] = [
-  { name: 'body', accept: BODY_ACCEPT, on: (f) => void fillSlot('body', f) },
-  { name: 'voice', accept: VOICE_ACCEPT, on: (f) => void fillSlot('voice', f) },
-  { name: 'persona', accept: PERSONA_ACCEPT, on: (f) => void fillSlot('persona', f) },
-]
-const twinReject = (files: File[]) => {
-  const f = files.find((x) => !slotOf(x))
-  twinError.value = f ? `${f.name} fills no slot. the body takes a glb, vrm, pmx or pmd, the voice a wav, the persona a json.` : ''
-}
-const twinOn = computed(() => mode.value === 'twin')
+const { mode, twinBody, twinVoice, twinPersona, twinError, keep, twinEmpty, twinRows, ensureDoc, restoreTwin, fillSlot, clearSlot, twinRoutes, twinReject, twinOn } = twinSlots({ doc, card, name: () => name.value })
 // a file dropped anywhere on the page fills its slot while the twin gate shows
 watch([twinOn, awake], ([on, up]) => claimDrops(on && !up ? { accept: (f) => !!slotOf(f), take: (files) => { for (const f of files) void fillSlot(slotOf(f)!, [f]) } } : null), { immediate: true })
 async function showTwinBody(): Promise<void> {
@@ -816,7 +654,7 @@ onBeforeUnmount(() => {
   gone = true
   claimDrops(null)
   clearTimeout(voiceT)
-  ears?.stop()
+  micEars()?.stop()
   conv?.stop()
   off?.()
   speaker?.dispose()

@@ -19,7 +19,8 @@ import {
 import { clusterMasks, colourClusters } from '@hackbuild/vision'
 import { chipPick } from '../../shell/chip'
 import { samplePhoto } from './sample'
-import { meshPieces, piecesLine } from '../../relief/kind'
+import { meshPieces } from '../../relief/kind'
+import { colourWidth, LAYER, NOZZLE, printChecks } from '../../relief/checks'
 import type { Stage, View3d } from './stage3d'
 
 const STUB = new URLSearchParams(location.search).has('stub')
@@ -213,37 +214,6 @@ async function build() {
     if (n === seq) err.value = `the relief did not build: ${e instanceof Error ? e.message : String(e)}`
   }
 }
-// the colour width check: per colour cell, the narrower of its row and column
-// run on the grid reliefParts cuts by; a strip under one nozzle line prints thin
-function colourWidth(r: PhotoRelief, masks: { width: number; height: number; data: ArrayLike<number> }[]): [string, string][] {
-  const { cols, rows, heights, px } = r
-  const lab = new Uint8Array(cols * rows)
-  masks.forEach((m, k) => {
-    for (let j = 0; j < rows; j++)
-      for (let i = 0; i < cols; i++) {
-        const v = m.data[Math.floor(((j + 0.5) / rows) * m.height) * m.width + Math.floor(((i + 0.5) / cols) * m.width)]!
-        if (v >= 128 || v === 1) lab[j * cols + i] = k
-      }
-  })
-  const run = (q: number, d: number, n: number, at: (t: number) => number) => {
-    let a = 0, b = 0
-    while (at(-a - 1) >= 0 && at(-a - 1) < n && lab[q - (a + 1) * d] === lab[q] && heights[q - (a + 1) * d]! > 0) a++
-    while (at(b + 1) >= 0 && at(b + 1) < n && lab[q + (b + 1) * d] === lab[q] && heights[q + (b + 1) * d]! > 0) b++
-    return a + b + 1
-  }
-  const need = Math.ceil(NOZZLE / px)
-  let thin = 0, coloured = 0
-  for (let j = 0; j < rows; j++)
-    for (let i = 0; i < cols; i++) {
-      const q = j * cols + i
-      if (!lab[q] || !(heights[q]! > 0)) continue
-      coloured++
-      if (Math.min(run(q, 1, cols, (t) => i + t), run(q, cols, rows, (t) => j + t)) < need) thin++
-    }
-  if (!coloured) return []
-  const share = Math.round((thin / coloured) * 100)
-  return [share > 5 ? ['warn', `${share}% of the colour is in strips under one ${NOZZLE} mm line; they print thin or drop out. fewer colours or a wider print helps.`] : ['ok', `colour strips are at least one ${NOZZLE} mm line wide${thin ? `, but for ${share}%` : ''}.`]]
-}
 const schedule = () => { clearTimeout(timer); timer = window.setTimeout(() => void build(), 120) }
 watch([img, depth, source, params, keepLargest, erase, restore, colours, split], schedule, { deep: true })
 
@@ -314,18 +284,13 @@ const stats = computed(() => {
   const b = bounds(r.mesh.positions)
   return { size: [0, 1, 2].map((k) => b.max[k]! - b.min[k]!), vol: volume(r.mesh), tris: r.mesh.indices.length / 3, open: openEdges(r.mesh.indices), pieces: meshPieces(r.mesh.indices) }
 })
-const NOZZLE = 0.4, LAYER = 0.2
-const bare = (t: string) => t.replace(/ \((computed|measured|vendor|inferred|unknown)\)/g, '')
 const checks = computed(() => {
   const s = stats.value, r = result.value
   if (!s || !r) return []
-  const out: [string, string][] = r.notes.map(([l, t]) => [l, bare(t)])
-  out.push(s.open ? ['err', `${s.open} open edges: the solid is not closed. raise the base.`] : ['ok', 'closed solid, no open edges.'])
-  const loose = piecesLine(s.pieces, { keepLargest: keepLargest.value, keepLabel: 'keep largest piece', cutHelps: kind.value === 'photo' && usedSource.value !== 'inflate' })
-  if (loose) out.push(['warn', loose])
-  out.push(r.px < NOZZLE / 2 ? ['warn', `cells are ${r.px.toFixed(2)} mm, finer than half a ${NOZZLE} mm nozzle. detail under that will not print.`] : ['ok', `cells are ${r.px.toFixed(2)} mm, fine for a ${NOZZLE} mm nozzle.`])
-  if (params.value.height - params.value.base < 2 * LAYER) out.push(['warn', `under ${2 * LAYER} mm of relief: two layers at ${LAYER} mm show little.`])
-  return [...out, ...colourChecks.value]
+  return printChecks({
+    notes: r.notes, open: s.open, pieces: s.pieces, px: r.px, height: params.value.height, base: params.value.base,
+    keepLargest: keepLargest.value, cutHelps: kind.value === 'photo' && usedSource.value !== 'inflate', colour: colourChecks.value,
+  })
 })
 const PRINTERS = [
   { label: 'the slicer keeps its own', value: '' },
