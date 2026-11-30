@@ -88,7 +88,8 @@ export function withTools(brain: ChatEngine, o: ToolsOptions): ChatEngine {
     }
     const r = await turn
     if (!text) { text = r.said.join(' ') || `no reply: the turn ended (${r.ended}).`; yield { type: 'text', text } }
-    const result: ChatResult = { ...RESULT, text, stats: { tokens: 0, tokensSource: 'inferred', tokensPerSecond: null, firstTokenMs: null, totalMs: performance.now() - t0 } }
+    // the agent's model calls are not counted token by token here: the reply is estimated at 4 characters a token
+    const result: ChatResult = { ...RESULT, text, stats: { tokens: Math.ceil(text.length / 4), tokensSource: 'inferred', tokensPerSecond: null, firstTokenMs: null, totalMs: performance.now() - t0 } }
     yield { type: 'done', result }
     return result
   }
