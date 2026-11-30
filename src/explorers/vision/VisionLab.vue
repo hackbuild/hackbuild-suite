@@ -107,7 +107,25 @@ function show(c: HTMLCanvasElement, n: string) {
   answers.value = []
   if (ready.value && tool.value !== 'ask') void look()
 }
-const sample = () => show(sampleCanvas(), 'sample')
+// the sample: a CC0 photo served beside the page (public/samples/CREDITS.md), so a real detector
+// finds a real cat; the drawn scene under ?stub, where the stand in boxes are placed for it, and
+// wherever the photo does not load (a single file opened from disk)
+async function samplePhoto(): Promise<HTMLCanvasElement> {
+  if (STUB) return sampleCanvas()
+  try {
+    const img = new Image()
+    img.src = 'samples/cat.jpg'
+    await img.decode()
+    const c = document.createElement('canvas')
+    c.width = img.naturalWidth
+    c.height = img.naturalHeight
+    c.getContext('2d')!.drawImage(img, 0, 0)
+    return c
+  } catch {
+    return sampleCanvas()
+  }
+}
+const sample = async () => show(await samplePhoto(), 'sample')
 const onDrop = (e: DragEvent) => { e.preventDefault(); void openFile(e.dataTransfer?.files[0]) }
 const onPaste = (e: ClipboardEvent) => { const f = [...(e.clipboardData?.files ?? [])].find((x) => x.type.startsWith('image/')); if (f) void openFile(f, 'pasted') }
 
