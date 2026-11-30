@@ -128,3 +128,33 @@ export function reliefKind(read: (file: File) => Promise<{ image: string; width:
     ],
   }
 }
+
+/** Loose pieces in a mesh: triangles joined through shared vertices, counted by union find. */
+export function meshPieces(ix: ArrayLike<number>): number {
+  let max = -1
+  for (let i = 0; i < ix.length; i++) if (ix[i]! > max) max = ix[i]!
+  const up = new Int32Array(max + 1).fill(-1)
+  for (let i = 0; i < ix.length; i++) up[ix[i]!] = ix[i]!
+  const root = (v: number): number => { while (up[v] !== v) { up[v] = up[up[v]!]!; v = up[v]! } return v }
+  for (let i = 0; i + 2 < ix.length; i += 3) {
+    const a = root(ix[i]!)
+    up[root(ix[i + 1]!)] = a
+    up[root(ix[i + 2]!)] = a
+  }
+  let n = 0
+  for (let v = 0; v <= max; v++) if (up[v] === v) n++
+  return n
+}
+
+/**
+ * The print check for loose pieces, naming only controls the screen shows:
+ * the keep largest switch while it is off, and the background cut only where
+ * a lower cut can add a floor (a photo read by depth or brightness).
+ */
+export function piecesLine(n: number, o: { keepLargest: boolean; keepLabel: string; cutHelps: boolean }): string | null {
+  if (n <= 1) return null
+  let t = `${n} loose pieces print apart.`
+  if (!o.keepLargest) t += ` ${o.keepLabel} keeps the main one.`
+  if (o.cutHelps) t += ' a lower background cut may join them with a floor.'
+  return t
+}

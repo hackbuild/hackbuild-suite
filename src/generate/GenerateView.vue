@@ -64,8 +64,8 @@ const cards = computed(() => records.value.map((r) => {
   return {
     id: r.id, label: r.label ?? r.id, trade: formOf(r)?.note ?? '', sizeMB: r.sizeMB,
     time: `${formOf(r)?.steps.default ?? 1} steps`,
-    state: noGpu.value ? 'unsupported' as const : s === 'loaded' ? 'ready' as const : s === 'stored' ? 'stored' as const : s === 'downloading' ? 'loading' as const : s === 'fault' ? 'failed' as const : 'download' as const,
-    notice: s === 'fault' ? hub.states.value[r.id]?.error ?? '' : '',
+    state: noGpu.value || r.unrunnable ? 'unsupported' as const : s === 'loaded' ? 'ready' as const : s === 'stored' ? 'stored' as const : s === 'downloading' ? 'loading' as const : s === 'fault' ? 'failed' as const : 'download' as const,
+    notice: r.unrunnable ?? (s === 'fault' ? hub.states.value[r.id]?.error ?? '' : ''),
   }
 }))
 function pick(id: string): void {
@@ -88,6 +88,7 @@ const loadState = computed(() => hub.states.value[record.value.id])
 async function load(): Promise<void> {
   const r = record.value
   if (noGpu.value) return say('no webgpu adapter. image generation needs one and has no cpu path here.', 'err')
+  if (r.unrunnable) return say(`${r.label} cannot run here: ${r.unrunnable}`, 'err')
   files.value = {}
   log(`loading ${r.label}, ${sizeWord(r)}. this is stored for next time.`, 'info')
   say(`loading ${r.label}, ${sizeWord(r)}. this is stored for next time.`, 'busy')
@@ -125,6 +126,7 @@ async function generateNow(): Promise<void> {
   await bootReady
   const r = record.value
   if (noGpu.value) return say('no webgpu adapter. image generation needs one and has no cpu path here.', 'err')
+  if (r.unrunnable) return say(`${r.label} cannot run here: ${r.unrunnable}`, 'err')
   if (!ready.value) return say(`no model loaded. ${r.label} is ${sizeWord(r)} and needs webgpu. press load first.`, 'warn')
   if (!body.value.prompt.trim()) return say('type a prompt first.', 'warn')
   const b = body.value
@@ -312,7 +314,7 @@ onMounted(async () => {
       </div>
       <p class="hb-hint">{{ source }}.</p>
       <HbToolbar v-if="!ready">
-        <HbButton variant="secondary" size="sm" :loading="stateOf(record) === 'downloading'" :disabled="noGpu" @click="load">{{ loadText }}</HbButton>
+        <HbButton variant="secondary" size="sm" :loading="stateOf(record) === 'downloading'" :disabled="noGpu || !!record.unrunnable" @click="load">{{ loadText }}</HbButton>
         <HbButton v-if="stateOf(record) === 'downloading'" variant="ghost" size="sm" @click="stopLoad">stop</HbButton>
       </HbToolbar>
       <HbProgress

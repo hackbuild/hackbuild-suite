@@ -74,12 +74,12 @@ try {
   await page.waitForFunction(() => document.body.textContent.includes('press load first'), { timeout: 3000 }).catch(() => fail('generate ran with no model'))
   const cards = await page.$$eval('.hb-methods > *', (els) => els.map((e) => e.textContent.trim()))
   if (cards.length !== 2) fail(`expected 2 model cards, found ${cards.length}`)
-  // sd 1.5: the form grows a negative prompt and guidance; its size is the vendor figure since imagegen 0.1.2
+  // sd 1.5 cannot run on this pipeline: its card says why and a press does not pick it
+  const sd15 = await page.evaluate(() => [...document.querySelectorAll('.hb-methods > *')].find((e) => /stable diffusion 1\.5/.test(e.textContent))?.textContent ?? '')
+  if (!/batch of 2/.test(sd15)) fail(`the sd 1.5 card does not say why it cannot run: ${sd15}`)
   await page.evaluate(() => [...document.querySelectorAll('.hb-methods > *')].find((e) => /stable diffusion 1\.5/.test(e.textContent))?.click())
-  await page.waitForFunction(() => document.querySelector('#gen-neg') && document.body.textContent.includes('guidance'), { timeout: 3000 }).catch(() => fail('the form did not reshape for sd 1.5'))
-  if (!/microsoft\/stable-diffusion-v1\.5-webnn, about 2\.0 gb \(vendor\)/.test(await text())) fail('sd 1.5 source and size lack the vendor word')
-  await page.evaluate(() => [...document.querySelectorAll('.hb-methods > *')].find((e) => /sd-turbo/.test(e.textContent))?.click())
-  await page.waitForFunction(() => !document.querySelector('#gen-neg'), { timeout: 3000 }).catch(() => fail('the form did not reshape for sd-turbo'))
+  await new Promise((r) => setTimeout(r, 300))
+  if (await page.$('#gen-neg')) fail('a press picked sd 1.5, which cannot run')
   const load = await page.evaluate(() => [...document.querySelectorAll('.is-side button')].map((b) => b.textContent.trim()).find((t) => t.startsWith('load ')))
   if (!/^load sd-turbo 512, about 2\.4 gb \(vendor\)$/.test(load ?? '')) fail(`the load button does not name its size: ${load}`)
   if (!(await click('^load sd-turbo'))) fail('no load button')
@@ -104,14 +104,12 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('.hb-hist-item').length === 2 && !document.querySelector('.hb-vp-cover'), { timeout: 10000 }).catch(() => fail('the second run did not land'))
   if ((await shown()) !== first) fail('the same seed gave other pixels')
 
-  // stop: sd 1.5 runs 22 guided steps, esc stops it and nothing is kept
-  await page.evaluate(() => [...document.querySelectorAll('.hb-methods > *')].find((e) => /stable diffusion 1\.5/.test(e.textContent))?.click())
-  if (!(await click('^load stable diffusion 1\\.5'))) fail('no sd 1.5 load button')
-  await page.waitForFunction(() => document.body.textContent.includes('stable diffusion 1.5 loaded'), { timeout: 8000 }).catch(() => fail('sd 1.5 did not load'))
+  // stop: sd-turbo at 4 steps, esc stops it and nothing is kept
+  await page.evaluate(() => { const i = [...document.querySelectorAll('.hb-slider input[type=range]')].find((x) => x.closest('.hb-slider')?.textContent.includes('steps')); if (i) { i.value = '4'; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })) } })
   if (!(await click('^generate$'))) fail('no generate button')
-  await page.waitForFunction(() => /denoising, step [3-9] of 22/.test(document.querySelector('.hb-vp-cover')?.textContent ?? ''), { timeout: 8000 }).catch(() => fail('sd 1.5 did not step'))
+  await page.waitForFunction(() => /denoising, step [12] of 4/.test(document.querySelector('.hb-vp-cover')?.textContent ?? ''), { timeout: 8000 }).catch(() => fail('sd-turbo did not step through 4'))
   await page.keyboard.press('Escape')
-  await page.waitForFunction(() => /stopped at denoising, step \d+ of 22\. nothing was kept\./.test(document.body.textContent), { timeout: 4000 }).catch(async () => fail(`esc did not stop the run: ${(await text()).match(/(stopped|done|failed)[^.]*\./)?.[0]}`))
+  await page.waitForFunction(() => /stopped at denoising, step \d+ of 4\. nothing was kept\./.test(document.body.textContent), { timeout: 4000 }).catch(async () => fail(`esc did not stop the run: ${(await text()).match(/(stopped|done|failed)[^.]*\./)?.[0]}`))
   if (await page.$$eval('.hb-hist-item', (e) => e.length) !== 2) fail('a stopped run was kept')
 
   // reroll on sd-turbo: other pixels, and the compare wipe shows two runs
@@ -170,7 +168,7 @@ try {
 
   if (off.length) fail(`requests off file://:\n${off.join('\n')}`)
   if (errors.length) fail(`console errors:\n${errors.join('\n')}`)
-  console.log('smoke-generate: ok. the load button names 2.4 gb (vendor) and sd 1.5 shows its repo and vendor size, the form reshapes per model, a prompt runs with the step on the stage and 4 timing cells, the locked seed repeats the pixels, esc stops a 22 step run and keeps nothing, a reroll gives other pixels, the wipe compares two runs, history restores seed 4242, the png carries its settings, the sidecar restores them, the strip zips 3 png with their sidecars, the session exports and imports with 3 runs, a run opens in vision, 0 requests off file:// (measured)')
+  console.log('smoke-generate: ok. the load button names 2.4 gb (vendor) and sd 1.5 says why it cannot run and cannot be picked, a prompt runs with the step on the stage and 4 timing cells, the locked seed repeats the pixels, esc stops a 4 step run and keeps nothing, a reroll gives other pixels, the wipe compares two runs, history restores seed 4242, the png carries its settings, the sidecar restores them, the strip zips 3 png with their sidecars, the session exports and imports with 3 runs, a run opens in vision, 0 requests off file:// (measured)')
 } finally {
   await browser.close()
   rmSync(profile, { recursive: true, force: true })

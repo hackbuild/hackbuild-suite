@@ -72,6 +72,10 @@ export async function openAt(browser, url, { width, height = 900, base, ready = 
   page.on('pageerror', (e) => errors.push(String(e)))
   page.on('dialog', (d) => d.dismiss().catch(() => {})) // an alert would hold the load
   const blocked = block ? await blockWeights(page, dogSite ? dogSiteResponder(dogSite).serve : null) : []
+  // the hosted build registers its isolation worker and reloads once; a page
+  // that fetched the worker script is waited on below until it is isolated
+  let isolating = false
+  page.on('request', (r) => { if (/\/coi-sw\.js(\?|$)/.test(r.url())) isolating = true })
   let target
   let shot
   let frameOf = async () => page
@@ -94,15 +98,35 @@ export async function openAt(browser, url, { width, height = 900, base, ready = 
   }
   // an app that reloads itself once (a service worker taking over) drops the
   // first document under the wait: take the frame again and retry
-  for (let i = 0; ; i++) {
-    try {
-      target = await frameOf()
-      await target.waitForSelector(ready, { timeout: 10000 })
-      break
-    } catch (e) {
-      if (i >= 2) throw e
-      await new Promise((r) => setTimeout(r, 500))
+  const content = async () => {
+    for (let i = 0; ; i++) {
+      try {
+        target = await frameOf()
+        await target.waitForSelector(ready, { timeout: 10000 })
+        return
+      } catch (e) {
+        if (i >= 2) throw e
+        await new Promise((r) => setTimeout(r, 500))
+      }
     }
+  }
+  await content()
+  // the first document has content before the isolation reload throws it
+  // away: wait for the isolated document, then for its content again. A
+  // page the worker never takes (it gives up, or a press skipped the reload)
+  // goes on after 15 s.
+  await page.waitForNetworkIdle({ idleTime: 300, timeout: 4000 }).catch(() => {})
+  if (isolating) {
+    for (let i = 0; i < 3; i++) {
+      try {
+        await (await frameOf()).waitForFunction(() => self.crossOriginIsolated, { timeout: 15000 })
+        break
+      } catch (e) {
+        if (e?.name === 'TimeoutError') break // the worker never took: go on unisolated
+        await new Promise((r) => setTimeout(r, 500)) // the reload dropped the context mid wait
+      }
+    }
+    await content()
   }
   await page.waitForNetworkIdle({ idleTime: 500, timeout: 8000 }).catch(() => {})
   await new Promise((r) => setTimeout(r, settle))

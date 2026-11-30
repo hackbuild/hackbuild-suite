@@ -127,7 +127,7 @@ export async function addGenerateRuntimes(onFile: FileRows): Promise<void> {
   if (hub.STUB) {
     // stub pages run headless where webgpu may be missing: a wasm rung lets the weightless model load anyway
     hub.addRows(gen.IMAGEGEN_RECORDS.map((r: ModelRecord) => ({ ...r, ladder: [...r.ladder, { device: 'wasm' as const }] })))
-    hub.addStubs({ imagegen: () => seededStubModel(60) }, ['ort'])
+    hub.addStubs({ imagegen: () => seededStubModel(250) }, ['ort'])
     return
   }
   hub.addRows(gen.IMAGEGEN_RECORDS)

@@ -31,7 +31,7 @@ import { exportDoc, pickFiles, useDocument, ws } from '../workspace/state'
 import { readFrame, tone } from '../vision/frame.ts'
 import { addVisionRuntimes, drawScene } from '../vision/runtimes.ts'
 import { strokeInto } from '../masks/kind.ts'
-import { clampParams, newBody, RELIEF_KIND, restoreDepthRun, withDepthRun, withImage, type ReliefBody } from './kind.ts'
+import { clampParams, meshPieces, newBody, piecesLine, RELIEF_KIND, restoreDepthRun, withDepthRun, withImage, type ReliefBody } from './kind.ts'
 import { provideDepthMesh, registerRelief } from './register.ts'
 import type { ReliefPreview } from './preview3d.ts'
 import SendTo from '../shell/SendTo.vue'
@@ -319,7 +319,7 @@ const stats = computed(() => {
   const r = result.value
   if (!r) return null
   const b = bounds(r.mesh.positions)
-  return { size: [0, 1, 2].map((k) => b.max[k]! - b.min[k]!), vol: volume(r.mesh), tris: r.mesh.indices.length / 3, open: openEdges(r.mesh.indices) }
+  return { size: [0, 1, 2].map((k) => b.max[k]! - b.min[k]!), vol: volume(r.mesh), tris: r.mesh.indices.length / 3, open: openEdges(r.mesh.indices), pieces: meshPieces(r.mesh.indices) }
 })
 const readout = computed<HbExportReadout[]>(() => {
   const s = stats.value
@@ -338,6 +338,8 @@ const checks = computed<HbExportCheck[]>(() => {
   if (!s || !r) return []
   const out: HbExportCheck[] = r.notes.map(([level, text]) => ({ tone: level, text }))
   out.push(s.open ? { tone: 'err', text: `open edges: ${s.open}. the solid is not closed. raise the base.` } : { tone: 'ok', text: 'closed solid, 0 open edges.' })
+  const loose = piecesLine(s.pieces, { keepLargest: !!body.value.keepLargest, keepLabel: 'keep largest', cutHelps: r.source !== 'inflate' })
+  if (loose) out.push({ tone: 'warn', text: loose })
   return out
 })
 const exportBusy = computed(() => (!body.value.image ? 'drop a photo first.' : building.value ? 'the relief is building.' : ''))

@@ -32,7 +32,7 @@ const job = computed(() => snap.value.loaded as ImageJob | undefined)
 // the model line: the three image models with their size, at the point of choice
 const modelOptions = computed(() => RECORDS.map((r) => {
   const rw = (void tick.value, pick.snapshot().rows.find((x) => x.id === r.id))
-  return { value: r.id, label: `${r.label ?? r.id}, ${rw?.size ?? 'size unknown'}${r.unrunnable ? ', not run yet' : ''}` }
+  return { value: r.id, label: `${r.label ?? r.id}, ${rw?.size ?? 'size unknown'}${r.unrunnable ? ', cannot run here' : ''}` }
 }))
 const model = computed({ get: () => snap.value.chosen, set: (id: string) => { pick.choose(id); chipPick.value = pick; fitForm() } })
 
@@ -110,7 +110,9 @@ async function generate() {
   }
 }
 // one press: the first loads the model (its size on the button), then makes the picture
-const pinkLabel = computed(() => (busy.value ? stage.value || 'making it' : loading.value ? `loading ${rec.value.label ?? rec.value.id}` : job.value ? 'make it' : `make it, downloads ${row.value?.size ?? 'the model'} once`))
+// a record the library marks unrunnable is shown and explained, never downloaded
+const blocked = computed(() => rec.value.unrunnable ?? '')
+const pinkLabel = computed(() => (blocked.value ? `${rec.value.label ?? rec.value.id} cannot run here` : busy.value ? stage.value || 'making it' : loading.value ? `loading ${rec.value.label ?? rec.value.id}` : job.value ? 'make it' : `make it, downloads ${row.value?.size ?? 'the model'} once`))
 const pinkAct = async () => {
   if (!job.value) await load()
   if (job.value) void generate()
@@ -193,7 +195,7 @@ onBeforeUnmount(() => {
       <figcaption v-else-if="failed" class="xg-busy is-err" role="alert">{{ note }}</figcaption>
     </figure>
     <template #verbs>
-      <HbButton variant="go" class="xg-phone" :loading="loading" @click="pinkAct">{{ pinkLabel }}</HbButton>
+      <HbButton variant="go" class="xg-phone" :loading="loading" :disabled="!!blocked" @click="pinkAct">{{ pinkLabel }}</HbButton>
       <HbButton v-if="busy" class="xg-phone" @click="stop?.abort()">stop</HbButton>
       <HbButton v-if="current" @click="savePng">download png</HbButton>
     </template>
@@ -202,6 +204,7 @@ onBeforeUnmount(() => {
       <AppParts app="generate" />
       <HbSelect v-model="model" label="model" :options="modelOptions" />
       <p class="hb-note">{{ form.note }}</p>
+      <p v-if="blocked" class="hb-note is-warn" role="status">cannot run here: {{ blocked }}</p>
       <HbField label="prompt" for="xg-prompt">
         <HbTextarea id="xg-prompt" v-model="prompt" :rows="3" placeholder="describe an image" />
       </HbField>
@@ -210,7 +213,7 @@ onBeforeUnmount(() => {
       </HbField>
       <HbSlider v-if="form.guidance" v-model="guidance" label="guidance scale" :min="form.guidance.min" :max="form.guidance.max" :step="form.guidance.step" />
       <HbSlider v-model="steps" :label="`quality: ${form.steps.min} is fastest, ${form.steps.max} has the most detail`" :min="form.steps.min" :max="form.steps.max" :step="1" />
-      <HbButton variant="go" class="xg-desk" block :loading="loading" @click="pinkAct">{{ pinkLabel }}</HbButton>
+      <HbButton variant="go" class="xg-desk" block :loading="loading" :disabled="!!blocked" @click="pinkAct">{{ pinkLabel }}</HbButton>
       <HbButton v-if="busy" class="xg-desk" @click="stop?.abort()">stop</HbButton>
       <p v-if="note && !failed" class="hb-note" role="status">{{ note }}</p>
       <HbKv v-if="current" label="took" :value="`${current.ms.total} ms`" />

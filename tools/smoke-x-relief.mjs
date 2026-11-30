@@ -66,6 +66,7 @@ try {
   let st = await S(() => window.hbExplorer.state())
   if (st.source !== 'brightness') fail(`with no depth model the relief came from ${st.source}`)
   if (st.open !== 0) fail(`${st.open} open edges`)
+  if (st.pieces !== 1) fail(`the sample from brightness is ${st.pieces} pieces`)
   const depthPink = await S(() => [...document.querySelectorAll('.hb-lay-verbs .hb-btn-go')].map((b) => b.textContent.trim()))
   if (depthPink.length !== 1 || !/^load depth, /.test(depthPink[0])) fail(`with depth missing the pink is: ${depthPink.join(', ')}`)
   if (!(await S(() => document.body.textContent.includes('height comes from brightness')))) fail('the brightness fallback is not said')
