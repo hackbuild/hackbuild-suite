@@ -1,7 +1,7 @@
 5e2280a7a33e777a95abdf874e35b1da15a2dc346d1f48d970f30fc6def36338  hackbuild-agent-0.1.4-npm.tgz
 e166465ed19aad7676eb62ae5b1f8978adb8582c215c8b781c48b39b6c6c3656  hackbuild-agents-views-0.2.4-npm.tgz
 cf0500c7ea3529114899eb057ab661d17c955f6005170f51d7c44e9422ce5f39  hackbuild-ai-env-0.1.2-npm.tgz
-1f08b448c322e38c0f7fb2329c94b5f730ec160f5e0e972b4d1ee353e602ef40  hackbuild-ai-views-0.1.10-b756805.tgz
+d4913ead9f7d313c3ba5c107fac0f65f408c2f155bca37a1b5caf10489f40e5c  hackbuild-ai-views-0.1.11-npm.tgz
 40c9bed9063054b5a6f841148871a409e0812f527fa9f7eb11896f5897ec8895  hackbuild-audio-dsp-0.1.2-npm.tgz
 5d1cecc4e28d32b1ccb1cc4168f65df2fa464f1c4d1b839015b76a30a84ef594  hackbuild-avatar-0.1.5-npm.tgz
 cc59b0831e656580dc035775dde39a3669dff5c0107b15e310a9a79221c423ef  hackbuild-avatar-host-0.1.7-npm.tgz
@@ -16,7 +16,7 @@ ba87b3bf1241983e86b06ddb6d889fa9d63d98f3ca9bd5a8dce8d775ff823517  hackbuild-devi
 14772269cbfd48b562f7be83b35320143578bc99deab3452e4e96268def00844  hackbuild-environment-0.1.2-npm.tgz
 09eba54ddbd430bf9a5fad122f77e98a17aa08957eeab5bd0f2e013c578a8a86  hackbuild-gait-0.1.3-npm.tgz
 88b973771f180e9e4c7641ceaee323bc04f68987184727bda399f0712c74877d  hackbuild-ik-0.1.3-npm.tgz
-8ddc8e3306769ca6c73d481df0b4cee35e59b5073c2a5316835a816fc8f659a6  hackbuild-imagegen-0.2.1-npm.tgz
+b9a0b2caaab1ba2641c6403a1afee7996a0d14060d9f2eb500f8fc5b58993fd7  hackbuild-imagegen-0.2.2-npm.tgz
 e5f01915f82b4d405bf142958f921b8046d27cabb2e2d02e121251c9564cf9db  hackbuild-lipsync-0.1.3-npm.tgz
 5785aefeae8b61f0f8efa4298e34fed5e37025988a5daeb9887968b5271a2d88  hackbuild-listen-0.1.5-npm.tgz
 eb7b85984f721dc905320c7d610bdb1eebd78761511c313e46cfefd27fc3b0c9  hackbuild-media-0.1.2-npm.tgz
