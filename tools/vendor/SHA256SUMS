@@ -1,7 +1,7 @@
 3874b71700ce2eb58178084022d5e22f7afce2ee09e31b572edb9f4bbcd50e98  hackbuild-agent-0.1.5-npm.tgz
-d7d3d5efb88121abd5885b7fc045effb45f166ce213aa8bf510a9b2af1b543e6  hackbuild-agents-views-0.2.7-npm.tgz
+b32fbe1e7fd9222d18a7cc9b822c1e36456e7feeaab47d6739581a3d6f3ddc1f  hackbuild-agents-views-0.2.8-npm.tgz
 cf0500c7ea3529114899eb057ab661d17c955f6005170f51d7c44e9422ce5f39  hackbuild-ai-env-0.1.2-npm.tgz
-f56ac82d0c344801ac62924d9e10b1ce9677a4ce63cd5b23421bc4a582de63b2  hackbuild-ai-views-0.1.14-npm.tgz
+fe8a7ef0b9e176c81e6ced4337ae51db6d79c3de0e9933628b9b82d9fea3dbd7  hackbuild-ai-views-0.1.15-npm.tgz
 40c9bed9063054b5a6f841148871a409e0812f527fa9f7eb11896f5897ec8895  hackbuild-audio-dsp-0.1.2-npm.tgz
 bd21d71c7f441a3e3c35322c76b192cf4672437938d0594ee4220a8d5d0ce125  hackbuild-avatar-0.1.6-npm.tgz
 609307b4b7348dfb026e684a86e1d0c703ae7e1077928b181e3c782d3a7cddb0  hackbuild-avatar-host-0.1.8-npm.tgz
@@ -11,7 +11,7 @@ a1bd774436da6446edca6473a4943809863a082144408aa1096abd1aff111951  hackbuild-char
 e51f1035ac55126d183a557cf65f62fe9f34d4952e182afe25450719a64ed0e6  hackbuild-converse-0.1.3-npm.tgz
 5f69aa4f39129aeea3cc73e6810a47e10ff44464a27ddc5adfb8e4bd46d6a616  hackbuild-depth-mesh-0.2.1-b754286.tgz
 548dba6cbe0c809f85e1ac874e42c1d63c84184426c0a9de56187fc3a6eb7a64  hackbuild-devices-0.1.5-npm.tgz
-066ac0683d4ea4acfa9f628d6f534ad3c9bffe8d81e3418853b7e04f7ffe98be  hackbuild-drives-0.1.4-npm.tgz
+1cba200595c53fe813edcbee7472cc6454cb3289af815eddad40156e9a0fbbfc  hackbuild-drives-0.1.5-npm.tgz
 224b2d60fb22161cc8fdcc118bdc0c8d143f0000bb2db7df04dc319d4e863e5c  hackbuild-embed-0.1.6-npm.tgz
 14772269cbfd48b562f7be83b35320143578bc99deab3452e4e96268def00844  hackbuild-environment-0.1.2-npm.tgz
 09eba54ddbd430bf9a5fad122f77e98a17aa08957eeab5bd0f2e013c578a8a86  hackbuild-gait-0.1.3-npm.tgz
@@ -19,7 +19,7 @@ e51f1035ac55126d183a557cf65f62fe9f34d4952e182afe25450719a64ed0e6  hackbuild-conv
 758e52922311cf922d77e14672ef510c414b605f5f3c0c4d7d85735d6637205c  hackbuild-imagegen-0.2.4-npm.tgz
 c3c96cef2e311b4ef5c214f6e9c2866c38f233502e2b22e3ce34a4f68feb0ff6  hackbuild-lipsync-0.1.4-npm.tgz
 b8bdae7892f9bd8855d6e53c10730691aea84c0b9d840869da50726b232c29be  hackbuild-listen-0.1.6-npm.tgz
-c96954fd32fce5820af022f763a06542967348ecc9d900729ad8857a5c81698b  hackbuild-live2d-0.2.0-npm.tgz
+9d74f24da0b6ac97fee0cf96a72d66fb152b47df0eea22be90fd15ae3362e841  hackbuild-live2d-0.3.0-npm.tgz
 eb7b85984f721dc905320c7d610bdb1eebd78761511c313e46cfefd27fc3b0c9  hackbuild-media-0.1.2-npm.tgz
 ceca030dfa8f3c054de91430efc88262a2ed2887f42168ce2863341ae07f248f  hackbuild-memory-0.1.4-0dc67a3.tgz
 20cfff890d775bca59cf9da7f60382c4f10354de168b0b73ac7686b53247477f  hackbuild-models-0.2.3-npm.tgz

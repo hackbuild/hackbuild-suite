@@ -1,7 +1,7 @@
 // a live2d body for the character app (ferrule took live2d models too): drawn on a canvas in the
 // stage's subject, under its corner tools, hidden until a model opens. Its mouth reads the same
-// lip sync level the 3d body's mouth reads, its head turns toward the pointer, and a motion plays
-// when asked. Live2D's cubism core loads from live2d the first time, under its own licence.
+// lip sync level the 3d body's mouth reads, its head turns toward the pointer, its hair and cloth
+// swing on the model's physics, and a motion plays when asked. Live2D's cubism core loads from live2d the first time, under its own licence.
 import { ref, shallowRef } from 'vue'
 import { CUBISM_CORE_LICENCE, createLive2D, filesFrom, modelFromFiles, type Live2DModel } from '@hackbuild/live2d'
 
@@ -65,7 +65,7 @@ export function live2dBody(o: { lip: () => Lip | undefined; framing: () => 'bust
       const m = await createLive2D(canvas, src, { frame: o.framing() })
       model.value = m
       o.onName(`${m.name}, a live2d model`)
-      note.value = `${m.expressions.length} expressions, ${Object.values(m.motions).reduce((a, b) => a + b, 0)} motions${m.missing.length ? `; ${m.missing.length} files it names are missing` : ''}. the cubism core is live2d's, under its own licence.`
+      note.value = `${m.expressions.length} expressions, ${Object.values(m.motions).reduce((a, b) => a + b, 0)} motions, ${m.physics ? `${m.physics} physics ${m.physics === 1 ? 'chain' : 'chains'}` : 'no physics'}${m.missing.length ? `; ${m.missing.length} files it names are missing` : ''}. the cubism core is live2d's, under its own licence.`
       tapLips()
       const tick = () => { m.mouth(mouthOpen); raf = requestAnimationFrame(tick) }
       raf = requestAnimationFrame(tick)
