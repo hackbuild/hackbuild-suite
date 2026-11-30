@@ -78,8 +78,30 @@ try {
   const step = await page.waitForFunction(() => { const p = window.hbExplorer.plan.value; return p.steps.length && p.plan ? p.steps[0].line : null }, { timeout: 8000 }).then((h) => h.jsonValue()).catch(() => fail('tools on: no plan or call in the log'))
   if (!/recall/.test(step) || !/petg/.test(step)) fail(`tools on: the call reads ${step}`)
   await page.waitForFunction(() => [...document.querySelectorAll('.hb-msg')].some((m) => m.textContent.includes('you print in petg')), { timeout: 5000 }).catch(() => fail('tools on: the agent reply did not show'))
+  // an mcp server (a fake one answered here, with cors) adds its tools; web search joins with a key
+  await page.setRequestInterception(true)
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, DELETE, OPTIONS', 'access-control-expose-headers': 'mcp-session-id' }
+  page.on('request', (r) => {
+    if (!r.url().startsWith('http://mcp.test/')) return r.continue()
+    if (r.method() === 'OPTIONS') return r.respond({ status: 204, headers: cors })
+    if (r.method() === 'DELETE') return r.respond({ status: 204, headers: cors })
+    const b = JSON.parse(r.postData() ?? '{}')
+    if (!b.id) return r.respond({ status: 202, headers: cors })
+    const result = b.method === 'initialize' ? { protocolVersion: '2025-06-18', serverInfo: { name: 'notes', version: '1' }, capabilities: { tools: {} } }
+      : b.method === 'tools/list' ? { tools: [{ name: 'search_notes', description: 'search the shop notes', inputSchema: { type: 'object', properties: { query: { type: 'string' } } } }] } : {}
+    r.respond({ status: 200, headers: { ...cors, 'content-type': 'application/json', 'mcp-session-id': 's1' }, body: JSON.stringify({ jsonrpc: '2.0', id: b.id, result }) })
+  })
+  await page.evaluate(() => { const i = document.querySelector('#xc-mcp'); i.closest('details').open = true; i.value = 'http://mcp.test/mcp'; i.dispatchEvent(new Event('input', { bubbles: true })) })
+  await page.evaluate(() => [...document.querySelectorAll('.xc-toolset button')].find((b) => b.textContent.trim() === 'connect').click())
+  await page.waitForFunction(() => /notes, 1 tool\./.test(document.querySelector('[data-mcp-status]')?.textContent ?? ''), { timeout: 8000 }).catch(async () => fail(`mcp did not connect: ${await page.evaluate(() => document.querySelector('[data-mcp-status]')?.textContent)}`))
+  if (!(await page.evaluate(() => [...document.querySelectorAll('.xc-tools li')].some((l) => l.textContent.includes('search_notes'))))) fail('the mcp tool is not listed')
+  await page.evaluate(() => [...document.querySelectorAll('.xc-toolset label')].find((l) => /web search/.test(l.textContent)).click())
+  await page.waitForSelector('#xc-tavily', { timeout: 3000 }).catch(() => fail('no tavily key field'))
+  await page.type('#xc-tavily', 'tvly-test0000abcd')
+  await page.waitForFunction(() => /key tvly\.\.\.abcd, kept in this browser only/.test(document.querySelector('.xc-toolset').textContent) && [...document.querySelectorAll('.xc-tools li')].some((l) => l.textContent.includes('web_search')), { timeout: 3000 }).catch(() => fail('web search did not join with a masked key'))
+  const toolsNow = await page.evaluate(() => document.querySelectorAll('.xc-tools li').length)
   if (errors.length) fail(`page errors: ${errors.join(' | ')}`)
-  console.log(`smoke-x-chat: ok. empty state, 3 rack tabs with chats first, settings folding more, voice and tools, the made from block, a streamed stand in reply with "${used}", a recall trace, a note added (4 items), ${state.chats} chat with ${state.turns} turns in the dump, persona, voice and 5 reply sliders, ${listed} tools and an agent turn logging "${step.slice(0, 60)}" (measured, ?stub, no weights)`)
+  console.log(`smoke-x-chat: ok. empty state, 3 rack tabs with chats first, settings folding more, voice and tools, the made from block, a streamed stand in reply with "${used}", a recall trace, a note added (4 items), ${state.chats} chat with ${state.turns} turns in the dump, persona, voice and 5 reply sliders, ${listed} tools and an agent turn logging "${step.slice(0, 60)}", an mcp server and web search making ${toolsNow} tools with the key masked (measured, ?stub, no weights)`)
 } finally {
   await chrome.close()
   server.close()

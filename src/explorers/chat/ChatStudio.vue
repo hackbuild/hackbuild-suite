@@ -5,7 +5,7 @@
 // the tools. Every
 // model in the catalogue comes from the chip in the bar, loaded in this tab.
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { HbCheckbox, HbConversationLayout, HbFold, HbSeg, HbSlider, HbTextarea } from '@virgilvox/hackbuild-ui'
+import { HbButton, HbCheckbox, HbConversationLayout, HbField, HbFold, HbInput, HbSeg, HbSlider, HbTextarea } from '@virgilvox/hackbuild-ui'
 import AppParts from '../../docs/AppParts.vue'
 import { probe } from '@hackbuild/ai-env'
 import type { ChatEngine, JsonSchema } from '@hackbuild/chat'
@@ -21,6 +21,8 @@ import { PlanLog } from '@hackbuild/agents-views/vue'
 import { planBook, type PlanLogState } from '@hackbuild/agents-views'
 import { chipPick } from '../../shell/chip'
 import { chatTools, withTools } from './tools'
+import { connectMcp, type McpConnection } from '@hackbuild/agent/mcp'
+import { maskKey, webSearchTool } from '@hackbuild/agent/search'
 
 const STUB = new URLSearchParams(location.search).has('stub')
 const KEY = 'hb-x-chat'
@@ -137,6 +139,46 @@ const offThread = list.thread.subscribe((s) => (empty.value = !s.turns.length))
 const useTools = ref(false)
 const rounds = ref(6)
 const TOOLS = chatTools(() => ready)
+// an mcp server's tools (satchel-chat's endpoint row) and web search through tavily; the url and the
+// key stay in this browser's storage and go nowhere but the server and api.tavily.com
+const local = { get: (k: string) => { try { return localStorage.getItem(k) ?? '' } catch { return '' } }, set: (k: string, v: string) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k) } catch { /* storage blocked */ } } }
+const mcpUrl = ref(local.get('hb-chat-mcp') || 'http://127.0.0.1:7428/mcp')
+const mcp = shallowRef<McpConnection | null>(null)
+const mcpLine = ref('not connected.')
+const mcpBusy = ref(false)
+async function mcpConnect() {
+  if (mcpBusy.value) return
+  mcpBusy.value = true
+  mcpLine.value = `connecting to ${mcpUrl.value}.`
+  try {
+    await mcp.value?.close()
+    const c = await connectMcp(mcpUrl.value.trim())
+    mcp.value = c
+    local.set('hb-chat-mcp', mcpUrl.value.trim())
+    mcpLine.value = `${c.server.name}, ${c.tools.length} ${c.tools.length === 1 ? 'tool' : 'tools'}.`
+  } catch (e) {
+    mcp.value = null
+    mcpLine.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    mcpBusy.value = false
+  }
+}
+async function mcpDisconnect() {
+  await mcp.value?.close()
+  mcp.value = null
+  mcpLine.value = 'not connected.'
+}
+const searchOn = ref(local.get('hb-chat-search') === 'on')
+const tavilyKey = ref(local.get('hb-chat-tavily'))
+watch(searchOn, (v) => local.set('hb-chat-search', v ? 'on' : ''))
+watch(tavilyKey, (v) => local.set('hb-chat-tavily', v.trim()))
+const SEARCH = webSearchTool({ key: () => tavilyKey.value })
+// page tools first; a server tool with a name already taken is left out
+const allTools = computed(() => {
+  const out = [...TOOLS]
+  for (const t of [...(mcp.value?.tools ?? []), ...(searchOn.value && tavilyKey.value.trim() ? [SEARCH] : [])]) if (!out.some((x) => x.name === t.name)) out.push(t)
+  return out
+})
 const book = planBook()
 const plan = shallowRef<PlanLogState>(book.state())
 // the tools log follows the open chat: another chat, or a cleared one, starts it empty
@@ -150,9 +192,9 @@ const offLog = list.subscribe((s) => {
 const offCleared = list.thread.subscribe((s) => { if (!s.turns.length && plan.value.steps.length) (book.clear(), (plan.value = book.state())) })
 let engine: ChatEngine | null = null
 const setEngine = () => list.setEngine(engine && useTools.value
-  ? withTools(engine, { tools: TOOLS, soul: () => persona.system([], Math.round(ctxOf() * 0.3)).text, steps: () => rounds.value, memory: () => ready, onEvent: (e) => { if (book.push(e)) plan.value = book.state() } })
+  ? withTools(engine, { tools: allTools.value, soul: () => persona.system([], Math.round(ctxOf() * 0.3)).text, steps: () => rounds.value, memory: () => ready, onEvent: (e) => { if (book.push(e)) plan.value = book.state() } })
   : engine)
-watch(useTools, setEngine)
+watch([useTools, allTools], setEngine)
 const loadingLine = ref('')
 const offPick = pick.subscribe((s) => {
   engine = s.row?.state === 'loaded' ? (s.loaded as ChatEngine) : null
@@ -201,6 +243,7 @@ onMounted(async () => {
   if (store) pick.update({ stored: await storedIds(store, jobRecords('chat')) })
 })
 onBeforeUnmount(() => {
+  void mcp.value?.close()
   offList(), offThread(), offPick(), offLog(), offCleared(), voice.stop()
   list.thread.stop()
   if (chipPick.value === pick) chipPick.value = null
@@ -261,9 +304,21 @@ onBeforeUnmount(() => {
           <HbCheckbox v-model="useTools">let the model call tools</HbCheckbox>
           <HbSlider v-model="rounds" label="model calls per message" :min="1" :max="12" :step="1" />
           <ul class="xc-tools">
-            <li v-for="t in TOOLS" :key="t.name"><b>{{ t.name }}</b> {{ t.description }}</li>
+            <li v-for="t in allTools" :key="t.name"><b>{{ t.name }}</b> {{ t.description }}</li>
           </ul>
-          <p class="hb-note">not here yet: an mcp server and web search.</p>
+          <HbField label="mcp server" for="xc-mcp">
+            <HbInput id="xc-mcp" v-model="mcpUrl" type="url" spellcheck="false" />
+          </HbField>
+          <div class="xc-row">
+            <HbButton size="sm" :loading="mcpBusy" @click="mcpConnect">{{ mcp ? 'reconnect' : 'connect' }}</HbButton>
+            <HbButton v-if="mcp" size="sm" variant="ghost" @click="mcpDisconnect">disconnect</HbButton>
+          </div>
+          <p class="hb-note" role="status" data-mcp-status>{{ mcpLine }} the server must allow this page's origin (cors).</p>
+          <HbCheckbox v-model="searchOn">web search, through tavily</HbCheckbox>
+          <HbField v-if="searchOn" label="tavily key" for="xc-tavily">
+            <HbInput id="xc-tavily" v-model="tavilyKey" type="password" autocomplete="off" spellcheck="false" />
+          </HbField>
+          <p v-if="searchOn" class="hb-note">{{ tavilyKey.trim() ? `key ${maskKey(tavilyKey)}, ` : 'no key yet, so the tool is off. ' }}kept in this browser only; searches go from this page to api.tavily.com.</p>
           <PlanLog :state="plan" empty="turn tools on and send a message; each plan, call and result shows here." />
         </section>
       </HbFold>
@@ -281,4 +336,5 @@ onBeforeUnmount(() => {
 .xc-reply { display: grid; gap: var(--hb-s-3, 12px); }
 .xc-toolset { display: grid; gap: var(--hb-s-3, 12px); }
 .xc-tools { margin: 0; padding-left: 1.2em; }
+.xc-row { display: flex; gap: 8px; flex-wrap: wrap; }
 </style>
