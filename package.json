@@ -123,7 +123,7 @@
     "@hackbuild/weights": "file:tools/vendor/hackbuild-weights-0.1.3-npm.tgz",
     "@moeru/three-mmd": "0.2.0-beta.3",
     "@pixiv/three-vrm": "3.5.5",
-    "@virgilvox/hackbuild-ui": "file:tools/vendor/hackbuild-ui-0.10.10-fbe7909.tgz",
+    "@virgilvox/hackbuild-ui": "file:tools/vendor/hackbuild-ui-0.10.11-6a02a89.tgz",
     "three": "0.187.0",
     "vue": "3.5.41",
     "vue-router": "4.6.4"
