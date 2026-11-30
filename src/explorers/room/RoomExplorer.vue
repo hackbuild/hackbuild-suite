@@ -141,7 +141,7 @@ const readIn = async (files: File[], o: { onFile: (e: { name: string; chunks: nu
 // --- eyes: an offscreen renderer draws what the body sees
 let eyeGL: WebGLRenderer | null = null
 const depthMat = new MeshDepthMaterial()
-let depthCache: { at: number; img: ImageData | null } = { at: 0, img: null }
+let depthCache: { at: number; img: ImageBitmap | null } = { at: 0, img: null }
 let detectCache: { at: number; boxes: { label: string; x: number; y: number; w: number; h: number }[] } = { at: 0, boxes: [] }
 let caption = ''
 const EYES: EyeWho[] = [{ id: 'colour', label: 'colour', title: 'what he sees' }, { id: 'depth', label: 'depth', title: 'how far things are' }, { id: 'detector', label: 'detector', title: 'what he recognizes' }]
@@ -178,10 +178,11 @@ function drawEye(canvas: HTMLCanvasElement, who: EyeWho): string {
       void depthModel(frame).then((d) => {
         const img = new ImageData(d.width, d.height)
         for (let i = 0; i < d.data.length; i++) img.data.set([d.data[i]! * 255, d.data[i]! * 255, d.data[i]! * 255, 255], i * 4)
-        depthCache.img = img
-      }).catch(() => undefined)
+        return createImageBitmap(img)
+      }).then((b) => { depthCache.img?.close(); depthCache.img = b }).catch(() => undefined)
     }
-    if (depthCache.img) createImageBitmap(depthCache.img).then((b) => g.drawImage(b, 0, 0, canvas.width, canvas.height))
+    // one bitmap per depth run, drawn in the same frame as the colour under it
+    if (depthCache.img) g.drawImage(depthCache.img, 0, 0, canvas.width, canvas.height)
     return 'depth anything'
   }
   if (who.id === 'detector') {

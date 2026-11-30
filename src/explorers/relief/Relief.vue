@@ -311,8 +311,24 @@ const stats = computed(() => {
   const r = result.value
   if (!r) return null
   const b = bounds(r.mesh.positions)
-  return { size: [0, 1, 2].map((k) => b.max[k]! - b.min[k]!), vol: volume(r.mesh), tris: r.mesh.indices.length / 3, open: openEdges(r.mesh.indices) }
+  return { size: [0, 1, 2].map((k) => b.max[k]! - b.min[k]!), vol: volume(r.mesh), tris: r.mesh.indices.length / 3, open: openEdges(r.mesh.indices), pieces: pieces(r.mesh.indices) }
 })
+// loose pieces: triangles joined through shared vertices, counted by union find
+function pieces(ix: Uint32Array): number {
+  let max = -1
+  for (const v of ix) if (v > max) max = v
+  const up = new Int32Array(max + 1).fill(-1)
+  for (const v of ix) up[v] = v
+  const root = (v: number): number => { while (up[v] !== v) { up[v] = up[up[v]!]!; v = up[v]! } return v }
+  for (let i = 0; i + 2 < ix.length; i += 3) {
+    const a = root(ix[i]!)
+    up[root(ix[i + 1]!)] = a
+    up[root(ix[i + 2]!)] = a
+  }
+  let n = 0
+  for (let v = 0; v <= max; v++) if (up[v] === v) n++
+  return n
+}
 const NOZZLE = 0.4, LAYER = 0.2
 const bare = (t: string) => t.replace(/ \((computed|measured|vendor|inferred|unknown)\)/g, '')
 const checks = computed(() => {
@@ -320,6 +336,7 @@ const checks = computed(() => {
   if (!s || !r) return []
   const out: [string, string][] = r.notes.map(([l, t]) => [l, bare(t)])
   out.push(s.open ? ['err', `${s.open} open edges: the solid is not closed. raise the base.`] : ['ok', 'closed solid, no open edges.'])
+  if (s.pieces > 1) out.push(['warn', `${s.pieces} loose pieces: tick keep largest piece, or lower the background cut so a floor joins them.`])
   out.push(r.px < NOZZLE / 2 ? ['warn', `cells are ${r.px.toFixed(2)} mm, finer than half a ${NOZZLE} mm nozzle. detail under that will not print.`] : ['ok', `cells are ${r.px.toFixed(2)} mm, fine for a ${NOZZLE} mm nozzle.`])
   if (params.value.height - params.value.base < 2 * LAYER) out.push(['warn', `under ${2 * LAYER} mm of relief: two layers at ${LAYER} mm show little.`])
   return [...out, ...colourChecks.value]
@@ -440,7 +457,7 @@ onMounted(async () => {
   document.addEventListener('keydown', onKey)
   // the test hook, for smokes and gates only
   if (STUB || import.meta.env.DEV) (window as unknown as { hbExplorer?: unknown }).hbExplorer = {
-    pick, sample, openModel, exportAs, state: () => ({ kind: kind.value, source: result.value?.source, parts: parts.value.length, tris: stats.value?.tris ?? 0, open: stats.value?.open ?? -1, depth: !!depth.value, erased: erase.value?.reduce((a, v) => a + v, 0) ?? 0 }),
+    pick, sample, openModel, exportAs, state: () => ({ kind: kind.value, source: result.value?.source, parts: parts.value.length, tris: stats.value?.tris ?? 0, open: stats.value?.open ?? -1, pieces: stats.value?.pieces ?? 0, depth: !!depth.value, erased: erase.value?.reduce((a, v) => a + v, 0) ?? 0 }),
     set: (o: { colours?: number; split?: 'height' | 'colours'; source?: HeightSourceName }) => { if (o.colours) colours.value = o.colours; if (o.split) split.value = o.split; if (o.source) source.value = o.source; commit() },
   }
   if (STUB) {
