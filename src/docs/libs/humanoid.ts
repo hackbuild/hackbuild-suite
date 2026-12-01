@@ -8,8 +8,10 @@
 // reference, a squat or a wave. Knocked down, `getUp` lifts it back to its
 // feet with a spring on the pelvis that lets go after 2.5 s. `BodyFollow` puts a person on it: the dog
 // simulator's person stands beside the robot and turns each bone as the
-// robot's matching body turns. `PoseToRobot` reads the other way: press dance
-// and the person plays his dance clip while the robot dances along. Nothing loads until you press; MuJoCo, the
+// robot's matching body turns. `PoseToRobot` reads the other way: pick one of
+// the person's clips, or a bvh or vrma file of your own (retargeted onto him by
+// @hackbuild/retarget, see ./humanoid/clips.ts), and the robot plays it along
+// with him. Nothing loads until you press; MuJoCo, the
 // robot and the weights come from their own hosts at run time, each with its
 // licence.
 import { load as loadRig } from "@hackbuild/avatar";
@@ -17,26 +19,12 @@ import { loadAvatar, type Avatar } from "@hackbuild/avatar/three";
 import { G1, Humanoid, MUJOCO_LICENCE, fetchModel, loadMujoco } from "@hackbuild/humanoid";
 import { G1_SONIC, SONIC_JOINTS, Sonic, motionFromFrames, squat, wave, type SonicDriver } from "@hackbuild/humanoid/sonic";
 import { BodyFollow, HumanoidView, PoseToRobot } from "@hackbuild/humanoid/three";
+import type { SceneSkeleton } from "@hackbuild/retarget/three";
 import * as THREE from "three";
+import { PERSON_CLIPS, clipLabel, fileClip, personPack, personSkeleton, type BodyClip } from "./humanoid/clips.ts";
 
 const PERSON = "https://hackbuild.github.io/dog-simulator/assets/human.glb";
 const CLIPS = "https://hackbuild.github.io/dog-simulator/assets/anims.json";
-
-/** One of the person's clips from the dog simulator: per frame a local rotation for each bone role (int16 over 32767, base64). */
-async function personClip(name: string, who: Avatar) {
-  const pack = (await (await fetch(CLIPS)).json()) as { fps: number; roles: string[]; clips: Record<string, { n: number; dur: number; q: string }> };
-  const q = new Int16Array(Uint8Array.from(atob(pack.clips[name]!.q), (c) => c.charCodeAt(0)).buffer);
-  // the pack names sides last (upperArmL), the avatar first (leftUpperArm)
-  const bones = pack.roles.map((r) => who.bones[(/[LR]$/.test(r) ? `${r.endsWith("L") ? "left" : "right"}${r[0]!.toUpperCase()}${r.slice(1, -1)}` : r) as keyof Avatar["bones"]] ?? null);
-  const rest = bones.map((b) => b?.quaternion.clone());
-  const { n, dur } = pack.clips[name]!, fps = pack.fps;
-  // sampled at both ends: frame n - 1 repeats frame 0, so the loop lasts dur
-  const at = (t: number) => {
-    const f = Math.min(n - 1, Math.floor((t % dur) * fps));
-    bones.forEach((b, r) => b?.quaternion.fromArray([0, 1, 2, 3].map((i) => q[(f * bones.length + r) * 4 + i]! / 32767)).normalize());
-  };
-  return { n, fps, at, restore: () => bones.forEach((b, r) => b?.quaternion.copy(rest[r]!)) };
-}
 
 /** A test passes offline so the button fetches nothing. A page passes nothing. */
 export interface Hooks {
@@ -63,19 +51,51 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
   const floor = new THREE.Mesh(new THREE.CircleGeometry(3, 48), new THREE.MeshStandardMaterial({ color: "#d9d0bd" }));
   scene.add(floor.rotateX(-Math.PI / 2));
   const camera = new THREE.PerspectiveCamera(30, 16 / 10, 0.05, 50);
-  camera.position.set(-2.8, 1.3, 3.4); // three quarters, so a crouch shows
-  camera.lookAt(0.45, 0.75, 0);
+  // three quarters, so a crouch shows; it keeps the pair in frame as the robot steps about, since
+  // the policy takes no command to come back to where it began
+  const FROM = new THREE.Vector3(-3.25, 0.55, 3.4);
+  const look = new THREE.Vector3(0.45, 0.75, 0);
+  const aim = new THREE.Vector3();
+  const spot = new THREE.Vector3();
+  // the pelvis in the scene: MuJoCo's z up frame is the view's inner group, whose matrix is
+  // brought up to date first (the person can arrive before the robot's first frame is drawn)
+  const pelvisAt = (v: THREE.Vector3) => {
+    const inner = view!.root.children[0]!;
+    inner.updateWorldMatrix(true, false);
+    return inner.localToWorld(v.fromArray(robot!.pose("pelvis")!.pos));
+  };
+  const frame = (dt: number) => {
+    if (view && robot && !robot.disposed) {
+      pelvisAt(spot);
+      aim.set(spot.x, 0.75, spot.z);
+      if (person?.bones.hips) aim.lerp(person.bones.hips.getWorldPosition(spot).setY(0.75), 0.5);
+      else aim.x += 0.45;
+      look.lerp(aim, 1 - Math.exp(-dt * 1.5));
+    }
+    floor.position.set(look.x, 0, look.z); // the floor goes where they go
+    camera.position.copy(look).add(FROM);
+    camera.lookAt(look);
+  };
   const row = document.createElement("p");
   row.innerHTML = `<button type="button" class="hb-btn hb-btn-go">load the g1 and a person, 23 mb</button> <label class="hb-check"><input type="checkbox"> with its balance policy, 115 mb in all</label>`;
   const acts = document.createElement("p");
   acts.hidden = true;
-  acts.innerHTML = ["stand", "crouch", "wave", "squat", "dance", "shove it"].map((a) => `<button type="button" class="hb-btn">${a}</button>`).join(" ");
+  acts.innerHTML = ["stand", "crouch", "wave", "squat", "shove it"].map((a) => `<button type="button" class="hb-btn">${a}</button>`).join(" ");
+  // a clip of the person, or a file of yours, read as the robot's angles frame by frame and played
+  const clips = document.createElement("p");
+  clips.hidden = true;
+  clips.innerHTML = `<select class="hb-select" aria-label="the person's clip">${PERSON_CLIPS.map((c) => `<option value="${c}">${clipLabel(c)}</option>`).join("")}</select> <button type="button" class="hb-btn">play the clip</button> <label class="hb-btn">or your own bvh or vrma<input type="file" accept=".bvh,.vrma" hidden></label>`;
   const [out, line] = [document.createElement("p"), document.createElement("p")];
   out.className = line.className = "hb-hint";
   line.textContent = "nothing loads until you press. it all stays in this tab.";
-  host.append(renderer.domElement, row, acts, out, line);
+  const own = document.createElement("p");
+  own.className = "hb-hint";
+  own.textContent = "a file you pick stays in this tab. it plays in place.";
+  own.hidden = true;
+  host.append(renderer.domElement, row, acts, clips, own, out, line);
   const [go, policy] = [row.querySelector("button")!, row.querySelector("input")!];
-  const [stand, crouch, waving, squatting, dancing, shove] = [...acts.querySelectorAll("button")];
+  const [stand, crouch, waving, squatting, shove] = [...acts.querySelectorAll("button")];
+  const [pick, playing, picker] = [clips.querySelector("select")!, clips.querySelector("button")!, clips.querySelector("input")!];
 
   let robot: Humanoid | null = null;
   let view: HumanoidView | null = null;
@@ -84,8 +104,10 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
   let person: Avatar | null = null;
   let follow: BodyFollow | null = null;
   let reader: PoseToRobot | null = null;
-  let dance: Awaited<ReturnType<typeof personClip>> | null = null;
-  let dancingNow = false;
+  let skeleton: SceneSkeleton | null = null; // the person at rest, for retargeting files onto him
+  const packClip = personPack(CLIPS);
+  let clip: BodyClip | null = null; // the clip playing, if one is
+
   let gone = false;
   let halted = false; // the policy threw: the last frame holds
 
@@ -117,7 +139,6 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
       } else sim.reset(G1.keyframe);
       [robot, sonic] = [sim, next];
       squatting!.hidden = !next; // a squat moves the legs: it needs the policy to balance it
-      dancing!.hidden = true; // until the person is here
       view = new HumanoidView(sim);
       scene.add(view.root);
       row.hidden = true;
@@ -138,14 +159,26 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
     person = who;
     who.root.position.x = 0.9; // beside the robot, both facing the camera
     scene.add(who.root);
+    // from the robot's starting spot (its pelvis over the origin), not where it stands now: he is
+    // kept this far from the robot from here on
+    beside.copy(who.bones.hips!.getWorldPosition(hipsAt)).setY(0);
     reader = new PoseToRobot(robot!, who); // made with the person at rest, before the follower poses him
+    try {
+      skeleton = await personSkeleton(who);
+    } catch (err) {
+      line.textContent += ` files cannot be read: ${err instanceof Error ? err.message : String(err)}`;
+    }
+    if (gone) return;
     follow = new BodyFollow(robot!, who);
-    dancing!.hidden = false;
+    clips.hidden = false;
+    own.hidden = !skeleton;
+    picker.parentElement!.hidden = !skeleton; // the reason is in the line below
   });
   // fallen: back on its feet with a helping hand (getUp); standing: back to the standing pose, eased
   const fallen = () => (robot?.pose("pelvis")?.pos[2] ?? 1) < 0.4;
   const gettingUp = () => (driver ? driver.gettingUp : !!robot?.gettingUp);
-  const getUp = () => (endDance(), driver ? driver.getUp() : robot?.getUp({ key: G1.keyframe }));
+  // a get up also cancels a clip still loading
+  const getUp = () => (presses++, endClip(), driver ? driver.getUp() : robot?.getUp({ key: G1.keyframe }));
   stand!.addEventListener("click", () => {
     if (fallen()) return getUp();
     if (driver) driver.reference = SONIC_JOINTS.defaults.slice();
@@ -158,47 +191,72 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
   // actuators alone the motion sets their targets
   waving!.addEventListener("click", () => (driver ? driver.play(wave()) : robot?.play(armsOf(wave()), ARMS)));
   squatting!.addEventListener("click", () => driver?.play(squat()));
-  // a clip of the person, read as the robot's angles frame by frame and played
-  let presses = 0; // a press while the clips load wins over the dance
-  let danceFrom = 0; // the robot's time when a dance on the actuators began
-  dancing!.addEventListener("click", async () => {
+  let presses = 0; // a press while a clip loads wins over it
+  let clipFrom = 0; // the robot's time when a clip on the actuators began
+  async function playClip(make: () => Promise<BodyClip>) {
     if (!robot || !person || !reader || !follow) return;
-    const at = presses;
+    const at = ++presses;
+    endClip();
+    let next: BodyClip;
     try {
-      dance ??= await personClip("Dance_Loop", person);
+      next = await make();
     } catch (err) {
-      return void (line.textContent += ` the clips did not load: ${err instanceof Error ? err.message : String(err)}`);
+      if (presses === at) out.dataset.note = `the clip did not load: ${err instanceof Error ? err.message : String(err)}`;
+      return;
     }
     if (presses !== at || gone || !robot) return;
     // the clip poses the person from his own rest, where the follower last stood him
     const hips = person.bones.hips!, stoodAt = hips.position.clone();
     follow.reset();
     hips.position.copy(stoodAt);
-    const frames = Array.from({ length: dance.n }, (_, f) => (dance!.at(f / dance!.fps), reader!.read()));
-    const motion = motionFromFrames(frames, dance.fps);
-    if (driver) driver.play(motion);
-    else {
+    const frames = Array.from({ length: next.n }, (_, f) => (next.pose(f), reader!.read()));
+    const motion = motionFromFrames(frames, next.fps);
+    if (driver) {
+      driver.play(motion);
+      out.dataset.note = `playing ${clipLabel(next.name)}`;
+    } else {
       robot.play(armsOf(motion), ARMS);
-      danceFrom = robot.time;
-      out.dataset.note = "on its actuators alone it dances with its arms; the policy dances it whole";
+      clipFrom = robot.time;
+      out.dataset.note = `playing ${clipLabel(next.name)}. on its actuators alone it moves its arms; the policy plays it whole`;
     }
-    dancingNow = true;
-  });
-  function endDance() {
-    if (!dancingNow) return;
-    dancingNow = false;
-    delete out.dataset.note;
-    dance?.restore();
-    follow?.reset();
+    clip = next;
   }
-  // any other control but a shove ends the dance, and the person follows the robot again
+  // the person goes back to following; the robot stops the clip where it got to (a control pressed
+  // next sets its own pose)
+  function endClip() {
+    delete out.dataset.note;
+    if (!clip) return;
+    clip.restore();
+    clip = null;
+    follow?.reset();
+    if (driver) driver.stop();
+    else robot?.moveTo(robot.targetsOf(G1.keyframe), 0.8);
+  }
+  playing.addEventListener("click", () => playClip(() => packClip(pick.value, person!)));
+  picker.addEventListener("change", () => {
+    const file = picker.files?.[0];
+    picker.value = ""; // the same file again plays again
+    if (file && skeleton) void playClip(() => fileClip(file, skeleton!));
+  });
+  // any control but a shove ends the clip, and the person follows the robot again
   acts.addEventListener("click", (e) => {
-    if (!(e.target instanceof HTMLButtonElement) || e.target === dancing || e.target === shove) return;
+    if (!(e.target instanceof HTMLButtonElement) || e.target === shove) return;
     presses++;
-    endDance();
+    endClip();
   }, true);
-  // dancing, the person shows the clip and the robot follows him; otherwise he follows the robot
-  const posePerson = () => (dancingNow && dance && robot ? dance.at(driver ? driver.motionTime : robot.time - danceFrom) : follow?.update());
+  // with a clip, the person shows it and the robot follows him; otherwise he follows the robot
+  // the policy steps about under some clips, and the follower scales the robot's travel to the
+  // person's size: either way he is kept beside the robot along the floor, where he first stood
+  const beside = new THREE.Vector3();
+  const hipsAt = new THREE.Vector3();
+  const posePerson = () => {
+    if (!robot || !person) return;
+    if (clip) clip.at(driver ? driver.motionTime : robot.time - clipFrom);
+    else follow?.update();
+    const gap = pelvisAt(spot).add(beside).sub(person.bones.hips!.getWorldPosition(hipsAt));
+    person.root.position.x += gap.x;
+    person.root.position.z += gap.z;
+  };
 
   let last = performance.now();
   let fps = 60;
@@ -228,6 +286,7 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
       if (down > 1) (getUp(), (down = 0));
       out.textContent = `pelvis ${robot.pose("pelvis")!.pos[2].toFixed(2)} m above the floor, ${Math.round(fps)} fps (measured)${gettingUp() ? ", getting back up" : ""}${out.dataset.note ? `. ${out.dataset.note}` : ""}`;
     }
+    frame(dt);
     renderer.render(scene, camera);
   });
   return {
