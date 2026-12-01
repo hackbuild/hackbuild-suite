@@ -231,6 +231,9 @@
   "?stub#/lib/motion-net": {
     "layout": "doc"
   },
+  "?stub#/lib/humanoid": {
+    "layout": "doc"
+  },
   "?stub#/lib/senses": {
     "layout": "doc"
   },

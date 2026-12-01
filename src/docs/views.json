@@ -654,7 +654,7 @@
     }
    ],
    "events": [],
-   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-mask.ts"
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mask-parts.ts"
   },
   "MaskVerbs": {
    "pkg": "@hackbuild/ai-views",
@@ -669,7 +669,7 @@
     }
    ],
    "events": [],
-   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-mask.ts"
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mask-parts.ts"
   },
   "MaskRack": {
    "pkg": "@hackbuild/ai-views",
@@ -698,7 +698,7 @@
     }
    ],
    "events": [],
-   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mount-mask.ts"
+   "source": "https://github.com/hackbuild/hackbuild-browser-ai/blob/main/packages/ai-views/src/mask-parts.ts"
   },
   "ModelJobs": {
    "pkg": "@hackbuild/ai-views",
@@ -1498,7 +1498,7 @@
  },
  "libs": {
   "@hackbuild/avatar": {
-   "source": "https://github.com/hackbuild/hackbuild-motion/blob/main/packages/avatar/src/three.ts",
+   "source": "https://github.com/hackbuild/hackbuild-motion/blob/main/packages/avatar/src/three/load.ts",
    "tables": [
     {
      "name": "LoadOptions",
@@ -1687,7 +1687,7 @@
    ]
   },
   "@hackbuild/lipsync": {
-   "source": "https://github.com/hackbuild/hackbuild-motion/blob/main/packages/lipsync/src/index.ts",
+   "source": "https://github.com/hackbuild/hackbuild-motion/blob/main/packages/lipsync/src/driver.ts",
    "tables": [
     {
      "name": "LipSyncOptions",
@@ -1841,8 +1841,112 @@
     }
    ]
   },
+  "@hackbuild/humanoid": {
+   "source": "https://github.com/hackbuild/hackbuild-motion/blob/main/packages/humanoid/src/runtime.ts",
+   "tables": [
+    {
+     "name": "MujocoOptions",
+     "rows": [
+      {
+       "name": "factory",
+       "type": "(options?: Record<string, unknown>) => Promise<unknown>",
+       "required": false,
+       "doc": "The default export of `@mujoco/mujoco`, when a bundler imports it."
+      },
+      {
+       "name": "url",
+       "type": "string",
+       "required": false,
+       "doc": "Where mujoco.js lives when no factory is given. Default {@link MUJOCO_URL}."
+      },
+      {
+       "name": "wasm",
+       "type": "ArrayBuffer | Uint8Array | string",
+       "required": false,
+       "doc": "The wasm as bytes or a URL. Default mujoco.wasm beside mujoco.js."
+      },
+      {
+       "name": "onLicence",
+       "type": "(line: string) => void",
+       "required": false,
+       "doc": "Called once with {@link MUJOCO_LICENCE} when MuJoCo loads."
+      }
+     ]
+    },
+    {
+     "name": "HumanoidViewOptions",
+     "rows": [
+      {
+       "name": "groups",
+       "type": "number[]",
+       "required": false,
+       "doc": "Geom groups to draw. Default 0, 1 and 2, MuJoCo's visible groups."
+      },
+      {
+       "name": "floor",
+       "type": "boolean",
+       "required": false,
+       "doc": "Draw plane geoms (the scene's floor). Default false: the page has its own."
+      },
+      {
+       "name": "forward",
+       "type": "\"x\" | \"-x\" | \"y\" | \"-y\"",
+       "required": false,
+       "doc": "The axis the robot faces in its model, turned to +Z. Default \"x\", as MuJoCo Menagerie's humanoids face."
+      }
+     ]
+    },
+    {
+     "name": "SonicOptions",
+     "rows": [
+      {
+       "name": "ort",
+       "type": "Ort",
+       "required": false,
+       "doc": "The onnxruntime-web module; default loaded from {@link ORT_URL}."
+      },
+      {
+       "name": "ortUrl",
+       "type": "string",
+       "required": false,
+       "doc": "Where to load onnxruntime-web from. Default {@link ORT_URL}; its wasm is read beside it."
+      },
+      {
+       "name": "encoder",
+       "type": "string | Uint8Array | ArrayBuffer",
+       "required": false,
+       "doc": "The encoder as a URL or bytes. Default {@link SONIC}'s pinned URL."
+      },
+      {
+       "name": "decoder",
+       "type": "string | Uint8Array | ArrayBuffer",
+       "required": false,
+       "doc": "The decoder as a URL or bytes. Default {@link SONIC}'s pinned URL."
+      },
+      {
+       "name": "fetch",
+       "type": "typeof fetch",
+       "required": false,
+       "doc": "The fetch the policy files load through. Default the page's own."
+      },
+      {
+       "name": "onLicence",
+       "type": "(line: string) => void",
+       "required": false,
+       "doc": "Called with {@link SONIC}'s licence line when the weights load."
+      },
+      {
+       "name": "onProgress",
+       "type": "(loaded: number, total: number) => void",
+       "required": false,
+       "doc": "Bytes read of the two files together."
+      }
+     ]
+    }
+   ]
+  },
   "@hackbuild/senses": {
-   "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/senses/src/index.ts",
+   "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/senses/src/smell.ts",
    "tables": [
     {
      "name": "OdourOptions",
@@ -1965,7 +2069,7 @@
    ]
   },
   "@hackbuild/drives": {
-   "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/drives/src/index.ts",
+   "source": "https://github.com/hackbuild/hackbuild-agents/blob/main/packages/drives/src/choice.ts",
    "tables": [
     {
      "name": "ChooserOptions",
@@ -2479,6 +2583,14 @@
     "three"
    ]
   },
+  "@hackbuild/humanoid": {
+   "peers": [],
+   "optional": [
+    "@mujoco/mujoco",
+    "three",
+    "onnxruntime-web"
+   ]
+  },
   "@hackbuild/ik": {
    "peers": [],
    "optional": [
@@ -2491,6 +2603,10 @@
     "bellows-voice",
     "bellowsjs"
    ]
+  },
+  "@hackbuild/live2d": {
+   "peers": [],
+   "optional": []
   },
   "@hackbuild/motion-match": {
    "peers": [],

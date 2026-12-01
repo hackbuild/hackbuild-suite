@@ -23,6 +23,7 @@ export const LIB_PAGES: LibPage[] = [
   { id: 'lipsync', title: 'lipsync', cap: 'move', pkg: '@hackbuild/lipsync', line: 'a mouth driven by speech timings or the audio level.' },
   { id: 'motion-match', title: 'motion match', cap: 'move', pkg: '@hackbuild/motion-match', line: 'steer a body through a clip set, frame by frame.' },
   { id: 'motion-net', title: 'motion net', cap: 'move', pkg: '@hackbuild/motion-net', line: 'the neural quadruped gait, on weights you load.' },
+  { id: 'humanoid', title: 'humanoid', cap: 'move', pkg: '@hackbuild/humanoid', line: 'a robot in mujoco physics, balanced by a policy you load.' },
   { id: 'senses', title: 'senses', cap: 'think', pkg: '@hackbuild/senses', line: 'smell, sight and hearing for an agent.' },
   { id: 'drives', title: 'drives', cap: 'think', pkg: '@hackbuild/drives', line: 'needs that rise, and a chooser that acts on them.', recipe: 'think/drives' },
   { id: 'cameras', title: 'cameras', cap: 'think', pkg: '@hackbuild/cameras', line: 'camera rigs that follow, frame groups and look ahead.', recipe: 'think/cameras' },

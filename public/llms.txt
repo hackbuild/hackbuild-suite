@@ -44,6 +44,7 @@ Live site: https://hackbuild.github.io/hackbuild-suite/. A page per view is at h
 - [lipsync](https://hackbuild.github.io/hackbuild-suite/#/lib/lipsync): a mouth driven by speech timings or the audio level. `@hackbuild/lipsync`; demo source `src/docs/libs/lipsync.ts`
 - [motion match](https://hackbuild.github.io/hackbuild-suite/#/lib/motion-match): steer a body through a clip set, frame by frame. `@hackbuild/motion-match`; demo source `src/docs/libs/motion-match.ts`
 - [motion net](https://hackbuild.github.io/hackbuild-suite/#/lib/motion-net): the neural quadruped gait, on weights you load. `@hackbuild/motion-net`; demo source `src/docs/libs/motion-net.ts`
+- [humanoid](https://hackbuild.github.io/hackbuild-suite/#/lib/humanoid): a robot in mujoco physics, balanced by a policy you load. `@hackbuild/humanoid`; demo source `src/docs/libs/humanoid.ts`
 - [senses](https://hackbuild.github.io/hackbuild-suite/#/lib/senses): smell, sight and hearing for an agent. `@hackbuild/senses`; demo source `src/docs/libs/senses.ts`
 - [drives](https://hackbuild.github.io/hackbuild-suite/#/lib/drives): needs that rise, and a chooser that acts on them. `@hackbuild/drives`; demo source `examples/think/drives/example.ts`
 - [cameras](https://hackbuild.github.io/hackbuild-suite/#/lib/cameras): camera rigs that follow, frame groups and look ahead. `@hackbuild/cameras`; demo source `examples/think/cameras/example.ts`

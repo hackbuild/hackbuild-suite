@@ -57,7 +57,7 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
       avatar.update?.(1 / 60);
     }
     const w = renderer.domElement.clientWidth;
-    if (w && renderer.domElement.width !== Math.round(w * devicePixelRatio)) renderer.setSize(w, w / 1.6, false);
+    if (w && renderer.domElement.width !== Math.floor(w * devicePixelRatio)) (renderer.setPixelRatio(devicePixelRatio), renderer.setSize(w, w / 1.6, false));
     renderer.render(scene, camera);
   });
   return { dispose: () => (renderer.setAnimationLoop(null), renderer.dispose(), host.replaceChildren()) };
