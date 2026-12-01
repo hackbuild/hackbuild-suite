@@ -4,13 +4,19 @@
 // actuators; `HumanoidView` draws it with three.js. The Unitree G1 holds the
 // targets it is given but does not balance, so a shove topples it. Tick the
 // policy to load NVIDIA's GEAR-SONIC weights: `Sonic` drives the deploy G1
-// 50 times a second and it steps to catch a shove. Nothing loads until you
+// 50 times a second and it steps to catch a shove. `BodyFollow` puts a
+// person on it: the dog simulator's person stands beside the robot and turns
+// each bone as the robot's matching body turns. Nothing loads until you
 // press; MuJoCo, the robot and the weights come from their own hosts at run
 // time, each with its licence.
+import { load as loadRig } from "@hackbuild/avatar";
+import { loadAvatar, type Avatar } from "@hackbuild/avatar/three";
 import { G1, Humanoid, MUJOCO_LICENCE, fetchModel, loadMujoco } from "@hackbuild/humanoid";
 import { G1_SONIC, SONIC_JOINTS, Sonic, type SonicDriver } from "@hackbuild/humanoid/sonic";
-import { HumanoidView } from "@hackbuild/humanoid/three";
+import { BodyFollow, HumanoidView } from "@hackbuild/humanoid/three";
 import * as THREE from "three";
+
+const PERSON = "https://hackbuild.github.io/dog-simulator/assets/human.glb";
 
 /** A test passes offline so the button fetches nothing. A page passes nothing. */
 export interface Hooks {
@@ -35,10 +41,10 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
   const floor = new THREE.Mesh(new THREE.CircleGeometry(3, 48), new THREE.MeshStandardMaterial({ color: "#d9d0bd" }));
   scene.add(floor.rotateX(-Math.PI / 2));
   const camera = new THREE.PerspectiveCamera(30, 16 / 10, 0.05, 50);
-  camera.position.set(1.6, 1.1, 3.4);
-  camera.lookAt(0, 0.6, 0);
+  camera.position.set(-2.8, 1.3, 3.4); // three quarters, so a crouch shows
+  camera.lookAt(0.45, 0.75, 0);
   const row = document.createElement("p");
-  row.innerHTML = `<button type="button" class="hb-btn hb-btn-go">load the g1, 22 mb</button> <label class="hb-check"><input type="checkbox"> with its balance policy, 114 mb in all</label>`;
+  row.innerHTML = `<button type="button" class="hb-btn hb-btn-go">load the g1 and a person, 23 mb</button> <label class="hb-check"><input type="checkbox"> with its balance policy, 115 mb in all</label>`;
   const acts = document.createElement("p");
   acts.hidden = true;
   acts.innerHTML = ["stand", "crouch", "raise an arm", "shove it"].map((a) => `<button type="button" class="hb-btn">${a}</button>`).join(" ");
@@ -53,6 +59,8 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
   let view: HumanoidView | null = null;
   let sonic: Sonic | null = null;
   let driver: SonicDriver | null = null;
+  let person: Avatar | null = null;
+  let follow: BodyFollow | null = null;
   let gone = false;
   let halted = false; // the policy threw: the last frame holds
 
@@ -68,6 +76,10 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
     const model = policy.checked ? G1_SONIC : G1;
     let sim: Humanoid | null = null;
     let next: Sonic | null = null;
+    // the person loads alongside; if it fails the robot runs alone
+    const arrival = loadRig() // the bone mapper's wasm, inlined
+      .then(() => loadAvatar(PERSON, { name: "human.glb" }))
+      .catch((e: unknown) => (e instanceof Error ? e : new Error(String(e))));
     try {
       line.textContent = "loading mujoco from jsdelivr.";
       const mj = live(await loadMujoco());
@@ -87,10 +99,19 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
     } catch (err) {
       sim?.dispose();
       void next?.dispose();
+      void arrival.then((who) => who instanceof Error || who.dispose());
       if (err === GONE) return;
       line.textContent = `it did not load: ${err instanceof Error ? err.message : String(err)}`;
       go.disabled = policy.disabled = false;
+      return;
     }
+    const who = await arrival;
+    if (who instanceof Error) return void (line.textContent += ` the person did not load: ${who.message}`);
+    if (gone) return who.dispose();
+    person = who;
+    who.root.position.x = 0.9; // beside the robot, both facing the camera
+    scene.add(who.root);
+    follow = new BodyFollow(robot!, who);
   });
   // on its actuators a pose eases in over 0.8 s, since a sudden jump in targets can topple it
   stand!.addEventListener("click", () => {
@@ -116,14 +137,14 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
       if (driver) {
         const d = driver;
         d.advance(dt).then(
-          () => view?.update(),
+          () => (view?.update(), follow?.update(), person?.update(dt)),
           (err) => {
             if (driver !== d) return;
             halted = true;
             line.textContent = `the policy stopped: ${err instanceof Error ? err.message : String(err)}`;
           },
         );
-      } else (robot.step(dt), view.update());
+      } else (robot.step(dt), view.update(), follow?.update(), person?.update(dt));
       out.textContent = `pelvis ${robot.pose("pelvis")!.pos[2].toFixed(2)} m above the floor, ${Math.round(fps)} fps (measured)`;
     }
     renderer.render(scene, camera);
@@ -135,6 +156,7 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
       view?.dispose();
       robot?.dispose();
       void sonic?.dispose();
+      person?.dispose();
       renderer.dispose();
       host.replaceChildren();
     },

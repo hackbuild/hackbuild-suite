@@ -186,7 +186,7 @@ const LIBS = [
   { pkg: '@hackbuild/lipsync', repo: 'hackbuild-motion', dir: 'packages/lipsync', ifaces: ['LipSyncOptions'] },
   { pkg: '@hackbuild/motion-match', repo: 'hackbuild-motion', dir: 'packages/motion-match', ifaces: ['MatcherOptions'] },
   { pkg: '@hackbuild/motion-net', repo: 'hackbuild-motion', dir: 'packages/motion-net', ifaces: ['LoadOptions', 'PredictorOptions'] },
-  { pkg: '@hackbuild/humanoid', repo: 'hackbuild-motion', dir: 'packages/humanoid', ifaces: ['MujocoOptions', 'HumanoidViewOptions', 'SonicOptions'] },
+  { pkg: '@hackbuild/humanoid', repo: 'hackbuild-motion', dir: 'packages/humanoid', ifaces: ['MujocoOptions', 'HumanoidViewOptions', 'BodyFollowOptions', 'SonicOptions'] },
   { pkg: '@hackbuild/senses', repo: 'hackbuild-agents', dir: 'packages/senses', ifaces: ['OdourOptions', 'VisionOptions'] },
   { pkg: '@hackbuild/drives', repo: 'hackbuild-agents', dir: 'packages/drives', ifaces: ['ChooserOptions', 'LearnerOptions'] },
   { pkg: '@hackbuild/cameras', repo: 'hackbuild-agents', dir: 'packages/cameras', ifaces: ['FollowOptions'] },
