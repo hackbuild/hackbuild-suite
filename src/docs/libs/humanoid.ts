@@ -7,17 +7,35 @@
 // 50 times a second and it steps to catch a shove; `play` gives it a moving
 // reference, a squat or a wave. `BodyFollow` puts a person on it: the dog
 // simulator's person stands beside the robot and turns each bone as the
-// robot's matching body turns. Nothing loads until you press; MuJoCo, the
+// robot's matching body turns. `PoseToRobot` reads the other way: press dance
+// and the person plays his dance clip while the robot dances along. Nothing loads until you press; MuJoCo, the
 // robot and the weights come from their own hosts at run time, each with its
 // licence.
 import { load as loadRig } from "@hackbuild/avatar";
 import { loadAvatar, type Avatar } from "@hackbuild/avatar/three";
 import { G1, Humanoid, MUJOCO_LICENCE, fetchModel, loadMujoco } from "@hackbuild/humanoid";
-import { G1_SONIC, SONIC_JOINTS, Sonic, squat, wave, type SonicDriver } from "@hackbuild/humanoid/sonic";
-import { BodyFollow, HumanoidView } from "@hackbuild/humanoid/three";
+import { G1_SONIC, SONIC_JOINTS, Sonic, motionFromFrames, squat, wave, type SonicDriver } from "@hackbuild/humanoid/sonic";
+import { BodyFollow, HumanoidView, PoseToRobot } from "@hackbuild/humanoid/three";
 import * as THREE from "three";
 
 const PERSON = "https://hackbuild.github.io/dog-simulator/assets/human.glb";
+const CLIPS = "https://hackbuild.github.io/dog-simulator/assets/anims.json";
+
+/** One of the person's clips from the dog simulator: per frame a local rotation for each bone role (int16 over 32767, base64). */
+async function personClip(name: string, who: Avatar) {
+  const pack = (await (await fetch(CLIPS)).json()) as { fps: number; roles: string[]; clips: Record<string, { n: number; dur: number; q: string }> };
+  const q = new Int16Array(Uint8Array.from(atob(pack.clips[name]!.q), (c) => c.charCodeAt(0)).buffer);
+  // the pack names sides last (upperArmL), the avatar first (leftUpperArm)
+  const bones = pack.roles.map((r) => who.bones[(/[LR]$/.test(r) ? `${r.endsWith("L") ? "left" : "right"}${r[0]!.toUpperCase()}${r.slice(1, -1)}` : r) as keyof Avatar["bones"]] ?? null);
+  const rest = bones.map((b) => b?.quaternion.clone());
+  const { n, dur } = pack.clips[name]!, fps = pack.fps;
+  // sampled at both ends: frame n - 1 repeats frame 0, so the loop lasts dur
+  const at = (t: number) => {
+    const f = Math.min(n - 1, Math.floor((t % dur) * fps));
+    bones.forEach((b, r) => b?.quaternion.fromArray([0, 1, 2, 3].map((i) => q[(f * bones.length + r) * 4 + i]! / 32767)).normalize());
+  };
+  return { n, fps, at, restore: () => bones.forEach((b, r) => b?.quaternion.copy(rest[r]!)) };
+}
 
 /** A test passes offline so the button fetches nothing. A page passes nothing. */
 export interface Hooks {
@@ -48,13 +66,13 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
   row.innerHTML = `<button type="button" class="hb-btn hb-btn-go">load the g1 and a person, 23 mb</button> <label class="hb-check"><input type="checkbox"> with its balance policy, 115 mb in all</label>`;
   const acts = document.createElement("p");
   acts.hidden = true;
-  acts.innerHTML = ["stand", "crouch", "raise an arm", "shove it", "squat", "wave"].map((a) => `<button type="button" class="hb-btn">${a}</button>`).join(" ");
+  acts.innerHTML = ["stand", "crouch", "raise an arm", "shove it", "squat", "wave", "dance"].map((a) => `<button type="button" class="hb-btn">${a}</button>`).join(" ");
   const [out, line] = [document.createElement("p"), document.createElement("p")];
   out.className = line.className = "hb-hint";
   line.textContent = "nothing loads until you press. it all stays in this tab.";
   host.append(renderer.domElement, row, acts, out, line);
   const [go, policy] = [row.querySelector("button")!, row.querySelector("input")!];
-  const [stand, crouch, arm, shove, squatting, waving] = [...acts.querySelectorAll("button")];
+  const [stand, crouch, arm, shove, squatting, waving, dancing] = [...acts.querySelectorAll("button")];
 
   let robot: Humanoid | null = null;
   let view: HumanoidView | null = null;
@@ -62,6 +80,9 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
   let driver: SonicDriver | null = null;
   let person: Avatar | null = null;
   let follow: BodyFollow | null = null;
+  let reader: PoseToRobot | null = null;
+  let dance: Awaited<ReturnType<typeof personClip>> | null = null;
+  let dancingNow = false;
   let gone = false;
   let halted = false; // the policy threw: the last frame holds
 
@@ -94,6 +115,7 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
       [robot, sonic] = [sim, next];
       // a moving reference needs the policy to balance it
       squatting!.hidden = waving!.hidden = !next;
+      dancing!.hidden = true; // until the person is here
       view = new HumanoidView(sim);
       scene.add(view.root);
       row.hidden = true;
@@ -114,7 +136,9 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
     person = who;
     who.root.position.x = 0.9; // beside the robot, both facing the camera
     scene.add(who.root);
+    reader = new PoseToRobot(robot!, who); // made with the person at rest, before the follower poses him
     follow = new BodyFollow(robot!, who);
+    dancing!.hidden = !driver;
   });
   // on its actuators a pose eases in over 0.8 s, since a sudden jump in targets can topple it
   stand!.addEventListener("click", () => {
@@ -128,6 +152,33 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
   // moving references: the encoder reads each motion's next second; setting a pose ends one
   squatting!.addEventListener("click", () => driver?.play(squat()));
   waving!.addEventListener("click", () => driver?.play(wave()));
+  // a clip of the person, read as the robot's angles frame by frame and played as a moving reference
+  let presses = 0; // a press while the clips load wins over the dance
+  dancing!.addEventListener("click", async () => {
+    if (!driver || !person || !reader || !follow) return;
+    const at = presses;
+    try {
+      dance ??= await personClip("Dance_Loop", person);
+    } catch (err) {
+      return void (line.textContent += ` the clips did not load: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    if (presses !== at || gone) return;
+    follow.reset(); // the clip poses the person from his own rest
+    const frames = Array.from({ length: dance.n }, (_, f) => (dance!.at(f / dance!.fps), reader!.read()));
+    driver.play(motionFromFrames(frames, dance.fps));
+    dancingNow = true;
+  });
+  // any other control but a shove ends the dance, and the person follows the robot again
+  acts.addEventListener("click", (e) => {
+    if (!(e.target instanceof HTMLButtonElement) || e.target === dancing || e.target === shove) return;
+    presses++;
+    if (!dancingNow) return;
+    dancingNow = false;
+    dance?.restore();
+    follow?.reset();
+  }, true);
+  // dancing, the person shows the clip and the robot follows him; otherwise he follows the robot
+  const posePerson = () => (dancingNow && dance && driver ? dance.at(driver.motionTime) : follow?.update());
 
   let last = performance.now();
   let fps = 60;
@@ -143,14 +194,14 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
       if (driver) {
         const d = driver;
         d.advance(dt).then(
-          () => (view?.update(), follow?.update(), person?.update(dt)),
+          () => (view?.update(), posePerson(), person?.update(dt)),
           (err) => {
             if (driver !== d) return;
             halted = true;
             line.textContent = `the policy stopped: ${err instanceof Error ? err.message : String(err)}`;
           },
         );
-      } else (robot.step(dt), view.update(), follow?.update(), person?.update(dt));
+      } else (robot.step(dt), view.update(), posePerson(), person?.update(dt));
       out.textContent = `pelvis ${robot.pose("pelvis")!.pos[2].toFixed(2)} m above the floor, ${Math.round(fps)} fps (measured)`;
     }
     renderer.render(scene, camera);

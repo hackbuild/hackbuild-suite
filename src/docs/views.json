@@ -1920,6 +1920,29 @@
      ]
     },
     {
+     "name": "PoseToRobotOptions",
+     "rows": [
+      {
+       "name": "map",
+       "type": "FollowMap",
+       "required": false,
+       "doc": "Robot bodies to humanoid bones. Default {@link G1_FOLLOW}."
+      },
+      {
+       "name": "forward",
+       "type": "Forward",
+       "required": false,
+       "doc": "The axis the robot faces in its model, as {@link HumanoidView} takes it. Default \"x\"."
+      },
+      {
+       "name": "joints",
+       "type": "readonly string[]",
+       "required": false,
+       "doc": "The joints `read` returns, in this order. Default `G1.joints`."
+      }
+     ]
+    },
+    {
      "name": "SonicOptions",
      "rows": [
       {
@@ -2003,6 +2026,23 @@
        "type": "number",
        "required": false,
        "doc": "Elbow swing either way, radians, at most 1 (inside the elbow's range). Default 0.6; the G1 under the policy swings about 70 percent of it (measured)."
+      }
+     ]
+    },
+    {
+     "name": "FramesOptions",
+     "rows": [
+      {
+       "name": "loop",
+       "type": "boolean",
+       "required": false,
+       "doc": "Start again after the last frame. Default true; false holds the last frame."
+      },
+      {
+       "name": "ease",
+       "type": "number",
+       "required": false,
+       "doc": "Seconds to ease in from the standing angles, so the reference does not jump. Default 0.6."
       }
      ]
     }
