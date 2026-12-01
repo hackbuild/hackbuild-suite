@@ -388,7 +388,7 @@ onBeforeUnmount(() => {
           </section>
         </template>
         <template #detail>
-          <p class="hb-note">bodies load from vrm, glb, gltf and fbx, and live2d models (cubism 3 and later) from the body fold. a physics humanoid and text to motion are not in the libraries yet.</p>
+          <p class="hb-note">bodies load from vrm, glb, gltf and fbx, and live2d models (cubism 3 and later) from the body fold. a physics humanoid that balances is in @hackbuild/humanoid, on its own page; it does not drive this body yet, and text to motion is not in the libraries.</p>
         </template>
       </HbRack>
     </div>
