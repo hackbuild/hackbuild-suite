@@ -4,15 +4,16 @@
 // actuators; `HumanoidView` draws it with three.js. The Unitree G1 holds the
 // targets it is given but does not balance, so a shove topples it. Tick the
 // policy to load NVIDIA's GEAR-SONIC weights: `Sonic` drives the deploy G1
-// 50 times a second and it steps to catch a shove. `BodyFollow` puts a
-// person on it: the dog simulator's person stands beside the robot and turns
-// each bone as the robot's matching body turns. Nothing loads until you
-// press; MuJoCo, the robot and the weights come from their own hosts at run
-// time, each with its licence.
+// 50 times a second and it steps to catch a shove; `play` gives it a moving
+// reference, a squat or a wave. `BodyFollow` puts a person on it: the dog
+// simulator's person stands beside the robot and turns each bone as the
+// robot's matching body turns. Nothing loads until you press; MuJoCo, the
+// robot and the weights come from their own hosts at run time, each with its
+// licence.
 import { load as loadRig } from "@hackbuild/avatar";
 import { loadAvatar, type Avatar } from "@hackbuild/avatar/three";
 import { G1, Humanoid, MUJOCO_LICENCE, fetchModel, loadMujoco } from "@hackbuild/humanoid";
-import { G1_SONIC, SONIC_JOINTS, Sonic, type SonicDriver } from "@hackbuild/humanoid/sonic";
+import { G1_SONIC, SONIC_JOINTS, Sonic, squat, wave, type SonicDriver } from "@hackbuild/humanoid/sonic";
 import { BodyFollow, HumanoidView } from "@hackbuild/humanoid/three";
 import * as THREE from "three";
 
@@ -47,13 +48,13 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
   row.innerHTML = `<button type="button" class="hb-btn hb-btn-go">load the g1 and a person, 23 mb</button> <label class="hb-check"><input type="checkbox"> with its balance policy, 115 mb in all</label>`;
   const acts = document.createElement("p");
   acts.hidden = true;
-  acts.innerHTML = ["stand", "crouch", "raise an arm", "shove it"].map((a) => `<button type="button" class="hb-btn">${a}</button>`).join(" ");
+  acts.innerHTML = ["stand", "crouch", "raise an arm", "shove it", "squat", "wave"].map((a) => `<button type="button" class="hb-btn">${a}</button>`).join(" ");
   const [out, line] = [document.createElement("p"), document.createElement("p")];
   out.className = line.className = "hb-hint";
   line.textContent = "nothing loads until you press. it all stays in this tab.";
   host.append(renderer.domElement, row, acts, out, line);
   const [go, policy] = [row.querySelector("button")!, row.querySelector("input")!];
-  const [stand, crouch, arm, shove] = [...acts.querySelectorAll("button")];
+  const [stand, crouch, arm, shove, squatting, waving] = [...acts.querySelectorAll("button")];
 
   let robot: Humanoid | null = null;
   let view: HumanoidView | null = null;
@@ -91,6 +92,8 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
         driver = next.drive(sim);
       } else sim.reset(G1.keyframe);
       [robot, sonic] = [sim, next];
+      // a moving reference needs the policy to balance it
+      squatting!.hidden = waving!.hidden = !next;
       view = new HumanoidView(sim);
       scene.add(view.root);
       row.hidden = true;
@@ -122,6 +125,9 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
   crouch!.addEventListener("click", () => (driver ? (driver.reference = over(SONIC_JOINTS.defaults, CROUCH_POLICY)) : robot?.moveTo(CROUCH, 0.8)));
   arm!.addEventListener("click", () => (driver ? (driver.reference = over(driver.reference, ARM)) : robot?.moveTo(ARM, 0.8)));
   shove!.addEventListener("click", () => robot?.push(driver ? 1 : 0.6, 0));
+  // moving references: the encoder reads each motion's next second; setting a pose ends one
+  squatting!.addEventListener("click", () => driver?.play(squat()));
+  waving!.addEventListener("click", () => driver?.play(wave()));
 
   let last = performance.now();
   let fps = 60;
