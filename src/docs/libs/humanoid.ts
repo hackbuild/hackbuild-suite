@@ -272,7 +272,8 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
     if (robot && view && !halted) {
       if (driver) {
         const d = driver;
-        d.advance(dt).then(
+        // the driver gets the frame's real time, up to 0.25 s, so what it drops shows in its pace
+        d.advance(Math.min(real, 0.25)).then(
           () => (view?.update(), posePerson(), person?.update(dt)),
           (err) => {
             if (driver !== d) return;
@@ -284,7 +285,9 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
       // down for a second: it gets back up by itself
       down = fallen() && !gettingUp() ? down + dt : 0;
       if (down > 1) (getUp(), (down = 0));
-      out.textContent = `pelvis ${robot.pose("pelvis")!.pos[2].toFixed(2)} m above the floor, ${Math.round(fps)} fps (measured)${gettingUp() ? ", getting back up" : ""}${out.dataset.note ? `. ${out.dataset.note}` : ""}`;
+      // one long frame (a pause, the first inference) drops time too; under 0.9 is a slow device
+      const pace = driver && driver.pace.share < 0.9 ? `, the robot runs at ${driver.pace.share.toFixed(2)} of real time (computed)` : "";
+      out.textContent = `pelvis ${robot.pose("pelvis")!.pos[2].toFixed(2)} m above the floor, ${Math.round(fps)} fps (measured)${pace}${gettingUp() ? ", getting back up" : ""}${out.dataset.note ? `. ${out.dataset.note}` : ""}`;
     }
     frame(dt);
     renderer.render(scene, camera);

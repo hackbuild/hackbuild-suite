@@ -98,7 +98,7 @@
     "@hackbuild/embed": "file:tools/vendor/hackbuild-embed-0.1.7-npm.tgz",
     "@hackbuild/environment": "file:tools/vendor/hackbuild-environment-0.1.3-npm.tgz",
     "@hackbuild/gait": "file:tools/vendor/hackbuild-gait-0.1.4-npm.tgz",
-    "@hackbuild/humanoid": "file:tools/vendor/hackbuild-humanoid-0.6.0-npm.tgz",
+    "@hackbuild/humanoid": "file:tools/vendor/hackbuild-humanoid-0.7.0-npm.tgz",
     "@hackbuild/ik": "file:tools/vendor/hackbuild-ik-0.1.4-npm.tgz",
     "@hackbuild/imagegen": "file:tools/vendor/hackbuild-imagegen-0.2.5-npm.tgz",
     "@hackbuild/lipsync": "file:tools/vendor/hackbuild-lipsync-0.1.5-npm.tgz",
