@@ -39,6 +39,11 @@ jobs:
         with:
           repository: hackbuild/hackbuild-agents
           path: hackbuild-agents
+      # smoke:x-yard serves the dog site's own files (the dog, the person, their clips)
+      - uses: actions/checkout@v7
+        with:
+          repository: hackbuild/dog-simulator
+          path: dog-simulator
       - uses: actions/setup-node@v7
         with:
           node-version-file: hackbuild-suite/.nvmrc
@@ -61,6 +66,8 @@ jobs:
         working-directory: hackbuild-suite
       - run: npm test
         working-directory: hackbuild-suite
+      - run: npm ci && npm run build:site
+        working-directory: dog-simulator
       # every smoke but generate and sendto, which need a webgpu adapter; the
       # stage smokes draw on swiftshader
       - name: smokes without a gpu
