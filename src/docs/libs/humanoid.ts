@@ -57,13 +57,8 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
   const look = new THREE.Vector3(0.45, 0.75, 0);
   const aim = new THREE.Vector3();
   const spot = new THREE.Vector3();
-  // the pelvis in the scene: MuJoCo's z up frame is the view's inner group, whose matrix is
-  // brought up to date first (the person can arrive before the robot's first frame is drawn)
-  const pelvisAt = (v: THREE.Vector3) => {
-    const inner = view!.root.children[0]!;
-    inner.updateWorldMatrix(true, false);
-    return inner.localToWorld(v.fromArray(robot!.pose("pelvis")!.pos));
-  };
+  // the pelvis in the scene, through the view's matrices even before its first frame is drawn
+  const pelvisAt = (v: THREE.Vector3) => view!.worldOf("pelvis", v);
   const frame = (dt: number) => {
     if (view && robot && !robot.disposed) {
       pelvisAt(spot);
@@ -272,7 +267,10 @@ export default async function mount(host: HTMLElement, hooks: Hooks = {}) {
     if (robot && view && !halted) {
       if (driver) {
         const d = driver;
-        // the driver gets the frame's real time, up to 0.25 s, so what it drops shows in its pace
+        // the driver gets the frame's real time, up to 0.25 s, so what it drops shows in its pace. It
+        // adds its default 0.1 s at most: drawing the person costs more here than the policy, and with
+        // chrome's cpu 8x slower that ran 0.69 of real time at 10 fps, against 0.54 at 12 fps when it
+        // added at most 0.05 s (measured)
         d.advance(Math.min(real, 0.25)).then(
           () => (view?.update(), posePerson(), person?.update(dt)),
           (err) => {
