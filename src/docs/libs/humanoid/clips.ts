@@ -3,7 +3,7 @@
 // person through @hackbuild/retarget's humanoid interchange. Each clip plays in place, as the
 // robot does: a file's hip travel along the floor is dropped and its rise and fall kept; the
 // pack's clips turn bones only.
-import { load as loadRetarget, parseBvh, RetargetRig, type HumanoidMotion } from "@hackbuild/retarget";
+import { load as loadRetarget, parseBvh, restForRetarget, RetargetRig, type HumanoidMotion } from "@hackbuild/retarget";
 import { poseFrame, readVrma, skeletonFromObject3D, type SceneSkeleton } from "@hackbuild/retarget/three";
 import type { Avatar } from "@hackbuild/avatar/three";
 
@@ -97,7 +97,9 @@ export async function fileClip(file: File, who: SceneSkeleton, fps = 30): Promis
   const kind = file.name.toLowerCase().replace(/^.*\./, "");
   let motion: HumanoidMotion;
   if (kind === "bvh") {
-    const { skeleton, clip } = parseBvh(await file.text());
+    const read = parseBvh(await file.text());
+    // the rest to measure by: the file's, a t pose kept in frame 0, or one built from the clip
+    const { skeleton, clip } = restForRetarget(read.skeleton, read.clip);
     const rig = new RetargetRig(skeleton);
     try {
       motion = rig.toHumanoid(clip);

@@ -11,7 +11,7 @@ import {
 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {
-  load as loadRetarget, analyzeMotion, packMotion, parseBvh, parseVmd, referenceSkeleton, settleOnFloor, unpackMotion,
+  load as loadRetarget, analyzeMotion, packMotion, parseBvh, parseVmd, referenceSkeleton, restForRetarget, settleOnFloor, unpackMotion,
   RetargetRig, type Clip, type HumanoidMotion, type MotionFindings, type Skeleton,
 } from '@hackbuild/retarget'
 import { readVmd } from '@hackbuild/retarget/formats'
@@ -131,7 +131,9 @@ export async function readSource(file: File): Promise<Source> {
   const kind = sourceKind(file.name)
   const name = file.name.replace(/\.[^.]+$/, '')
   if (kind === 'bvh') {
-    const { skeleton, clip } = parseBvh(await file.text())
+    const read = parseBvh(await file.text())
+    // the rest to measure by: the file's, a t pose kept in frame 0, or one built from the clip
+    const { skeleton, clip } = restForRetarget(read.skeleton, read.clip)
     return { name, kind, skeleton, clip, unit: bvhUnit(skeleton) }
   }
   if (kind === 'vmd') {
