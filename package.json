@@ -103,7 +103,7 @@
     "@hackbuild/imagegen": "file:tools/vendor/hackbuild-imagegen-0.2.5-npm.tgz",
     "@hackbuild/lipsync": "file:tools/vendor/hackbuild-lipsync-0.1.6-npm.tgz",
     "@hackbuild/listen": "file:tools/vendor/hackbuild-listen-0.1.7-npm.tgz",
-    "@hackbuild/live2d": "file:tools/vendor/hackbuild-live2d-0.3.0-npm.tgz",
+    "@hackbuild/live2d": "file:tools/vendor/hackbuild-live2d-0.4.0-npm.tgz",
     "@hackbuild/media": "file:tools/vendor/hackbuild-media-0.1.2-npm.tgz",
     "@hackbuild/memory": "file:tools/vendor/hackbuild-memory-0.1.4-0dc67a3.tgz",
     "@hackbuild/models": "file:tools/vendor/hackbuild-models-0.2.4-npm.tgz",
