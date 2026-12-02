@@ -302,8 +302,9 @@ async function run(text: string, why: 'heard' | 'free' = 'heard', once = false) 
     const a = once ? mind({ ...options(), steps: 1 }) : agent
     running = a
     const r = await a.handle(text.trim().toLowerCase(), 'heard')
-    // an order that set a goal (bring me the wrench) keeps going on goal turns until it is done or stuck
-    if (r.goal) {
+    // an order the rules could not run but that set a goal (bring me the wrench) keeps going on goal
+    // turns until it is done or stuck; look around runs its own step and stays a look
+    if (r.goal && !r.results.length) {
       for (let i = 0; i < 10 && goalBook.active() && running === a; i++) {
         const g = await a.handle('', 'goal')
         if (!g.results.length) break
