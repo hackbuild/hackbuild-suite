@@ -7,7 +7,8 @@
 import { shallowRef } from 'vue'
 import { importEsm } from '@hackbuild/ai-env'
 import { maskKey, type ChatEngine } from '@hackbuild/chat'
-import { loadWebLLM, webllmCache, webllmPhase, WEBLLM_VERSION, type WebLLMModelEntry, type WebLLMModule } from '@hackbuild/chat/webllm'
+import { loadWebLLM, webllmCache, webllmPhase, type WebLLMModelEntry, type WebLLMModule } from '@hackbuild/chat/webllm'
+import { RUNTIME_URLS } from '@hackbuild/ai-views'
 import { loadWllama, wllamaUrls, type WllamaModule } from '@hackbuild/chat/wllama'
 import { openaiCompatible } from '@hackbuild/chat/remote'
 import { getLanguageModel, promptApi } from '@hackbuild/chat/prompt-api'
@@ -31,7 +32,8 @@ export function engineOf(value: unknown, r: ModelRecord): ChatEngine {
   return stubChat({ id: `stub ${r.label ?? r.id}` })
 }
 
-const webllmUrls = [`https://esm.run/@mlc-ai/web-llm@${WEBLLM_VERSION}`, `https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@${WEBLLM_VERSION}/+esm`]
+// the pinned WebLLM the views load (0.2.89): its model list has Gemma 4, which 0.2.84 lacks
+const webllmUrls = [...RUNTIME_URLS.webllm]
 let webllmMod: Promise<WebLLMModule> | null = null
 const webllmModule = () => (webllmMod ??= importEsm<WebLLMModule>(webllmUrls).catch((e) => { webllmMod = null; throw e }))
 
@@ -61,7 +63,9 @@ async function webllmFactory(ctx: FactoryContext): Promise<ChatEngine> {
   const mod = await webllmModule()
   const prebuilt = mod.prebuiltAppConfig?.model_list ?? []
   const custom = customEntry(ctx.record, prebuilt)
-  const id = ctx.record.source.modelId ?? ctx.record.id
+  // a rung's own build wins, so the q4f32 fallback loads the q4f32 build
+  const rungId = ctx.rung.options?.modelId
+  const id = typeof rungId === 'string' ? rungId : (ctx.record.source.modelId ?? ctx.record.id)
   const engine = await loadWebLLM({
     module: mod,
     modelId: id,

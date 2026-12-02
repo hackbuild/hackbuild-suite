@@ -14,7 +14,20 @@ export const MODES: { value: Mode; label: string }[] = [
   { value: 'model', label: 'the model decides everything' },
 ]
 export const SOUL = 'you live in a small workshop room in a browser tab. you have a body, eyes and two hands. you are curious and plain spoken. you act with your tools and say short things out loud.'
-export const ORDERS = ['explore', 'find the coin', 'bring me the mug', 'put it on the shelf', 'tidy up', 'turn on the lamp', 'what do you see', 'sit down']
+/** The order chips, as arbor has them: what each says, and the order it gives when it differs. */
+export const ORDERS: { label: string; say?: string }[] = [
+  { label: 'look around' },
+  { label: 'pick up the mug' },
+  { label: 'put it on the shelf' },
+  { label: 'bring me the wrench' },
+  { label: 'pick up the ball and toss it' },
+  { label: 'turn on the lamp' },
+  { label: 'turn on the radio' },
+  { label: 'sit down' },
+  { label: 'dance' },
+  { label: 'what are you holding' },
+  { label: 'who are you' },
+]
 
 export interface MindOptions {
   world: World
@@ -36,6 +49,7 @@ const step = (tool: string, ...args: string[]): Step => ({ tool, args })
 export function reflex(world: World): Reflex {
   const r = new Reflex()
   r.add(/^(?:go|walk|come)(?: over)? to (?:the )?(.+)$/, (m) => [step('walk_to', m[1]!)])
+  r.add(/^(?:toss|throw) it$/, [step('toss')])
   r.add(/^(?:pick up|grab|take) (?:the )?(.+)$/, (m) => [step('walk_to', m[1]!), step('pick_up', m[1]!)])
   r.add(/^(?:put|place) (?:it|that|the .+?) (?:on|onto) (?:the )?(.+)$/, (m) => [step('walk_to', m[1]!), step('put_on', m[1]!)])
   r.add(/^(?:put it down|drop it)$/, [step('put_down')])
@@ -45,6 +59,7 @@ export function reflex(world: World): Reflex {
   r.add(/^(?:dance|wave|nod)$/, (m) => [step('gesture', m[0] === 'dance' ? 'wave' : m[0]!)])
   r.add(/^(?:what do you see|describe the room)$/, () => [step('say', describe(world.seen()))])
   r.add(/^(?:what are you holding)$/, () => [step('say', world.held ? `the ${world.held.name}.` : 'nothing.')])
+  r.add(/^(?:who are you|tell me about yourself)$/, [step('say', 'i live in this workshop. i have eyes, two hands, a memory and a voice. give me an order, or load a brain and talk to me.')])
   return r
 }
 
@@ -73,7 +88,8 @@ export function makeGoals(world: World): Goals<World> {
   g.planner('fetch', (goal): GoalStep => {
     const t = where(goal.target)
     if (!t) return { failed: `there is no ${goal.target} in this room.` }
-    if (world.held?.id === t.id) return world.near('person') < 1 ? { done: `here is the ${t.name}.` } : { steps: [step('walk_to', 'you'), step('put_down')] }
+    // he hands it over by holding it out to you, so a put down never undoes the fetch
+    if (world.held?.id === t.id) return world.near('person') < 1.2 ? { done: `here is the ${t.name}.` } : { steps: [step('walk_to', 'you')] }
     return { steps: [step('walk_to', t.name), step('pick_up', t.name)] }
   })
   g.planner('tidy', (): GoalStep => {

@@ -1,16 +1,20 @@
 <script setup lang="ts">
-// room (rebuild plan 4; originals arbor, mortise, vision-humanoid-room): a
-// gate with presets over the live room, then the stage and a rack. A body in
-// a workshop room sees through its own eyes (colour, depth, a detector), keeps
+// room, laid out as arbor (the owner's embodied twin, 2026-12-02): a gate
+// that wakes him on a reflex brain with no download, then the stage and a
+// rack of six tabs (talk, mind, memory, body, brain, voice). A body in a
+// workshop room sees through its own eyes (colour, depth, a detector), keeps
 // a map from what it saw, remembers, and acts on orders with an agent: rules
-// with no model, or a chat model loaded in this tab deciding in forced json.
+// with no model, a chat model in this tab, or your own endpoint, deciding in
+// forced json. Status, prompted or free run, and stop sit over the rack.
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { MeshDepthMaterial, WebGLRenderer } from 'three'
 import { probe, type Env } from '@hackbuild/ai-env'
 import type { AgentEvent, Agent, Perception } from '@hackbuild/agent'
-import type { ChatEngine } from '@hackbuild/chat'
+import { maskKey, type ChatEngine } from '@hackbuild/chat'
+import { openaiCompatible } from '@hackbuild/chat/remote'
+import { endpointVlm } from '@hackbuild/vision'
 import { canClone, jobLoader, jobRecords, speaker, useJobsPick, type AskFn, type DepthFn, type DetectFn, type Job, type JobsPick, type Loader, type PickPreset } from '@hackbuild/ai-views'
-import { MemoryPane, ModelJobs, SourcesDrop, VoiceClone } from '@hackbuild/ai-views/vue'
+import { MemoryPane, ModelJobs, ModelSelect, SourcesDrop, VoiceClone } from '@hackbuild/ai-views/vue'
 import type { MemoryPaneHandle } from '@hackbuild/ai-views/elements'
 import { DrivesBars, EyeInset, MapInset, PlanLog, StepLog } from '@hackbuild/agents-views/vue'
 import { drivesBarsState, planBook, type DrivesBarsState, type EyeWho, type MapState, type PlanLogState } from '@hackbuild/agents-views'
@@ -20,7 +24,7 @@ import type { Engine } from '@hackbuild/speak'
 import { MEMORY_WASM_BASE64 } from '@hackbuild/memory/inline'
 import { characterStage, type CharacterStageHandle, type Speech, type Verb } from '@hackbuild/motion-views/vanilla'
 import { AvatarDrop } from '@hackbuild/motion-views/vue'
-import { HbFold, HbMicButton, HbRack, HbRackLog, HbSelect, HbSlider, HbToggleRow, type HbLogLine } from '@virgilvox/hackbuild-ui'
+import { HbFold, HbMicButton, HbPill, HbRack, HbSeg, HbSelect, HbSlider, HbToggleRow } from '@virgilvox/hackbuild-ui'
 import AppParts from '../../docs/AppParts.vue'
 import { chipPick } from '../../shell/chip'
 import { cloneOwnVoice, HUMAN_CLIPS, HUMAN_GLB } from '../../shell/dog'
@@ -29,9 +33,8 @@ import { ACT_ORDER, MODES, MUTTER_EVERY, ORDERS, REFLECT_GAP, REFLECT_PLANS, SOU
 
 const STUB = new URLSearchParams(location.search).has('stub')
 const hooks: { env?: Env; loaderFor?: (job: Job) => Loader } = {}
-// four tabs (docs plan): what he perceives joins his mind; how the eyes
-// work is a fold of setup
-const TABS = [{ id: 'talk', label: 'talk' }, { id: 'mind', label: 'mind' }, { id: 'memory', label: 'memory' }, { id: 'setup', label: 'setup' }]
+// arbor's six tabs: what he does, what he thinks, what he keeps, his body, his brain and his voice
+const TABS = ['talk', 'mind', 'memory', 'body', 'brain', 'voice'].map((id) => ({ id, label: id }))
 const JOBS: Job[] = ['chat', 'vision', 'detect', 'depth', 'voice', 'embed']
 
 // presets as mortise had them, by catalogue id; an id the catalogue lacks is left out
@@ -50,9 +53,11 @@ const awake = ref(false)
 const waking = ref(false)
 const preset = ref('feather')
 // the chip and the pickers follow the preset as soon as it is chosen, not only at wake
-watch(preset, (p) => { if (p !== 'rules') jobs.value?.applyPreset(p) })
-const gateNote = ref('')
-const log = ref<HbLogLine[]>([])
+watch(preset, (p) => jobs.value?.applyPreset(p))
+type Kind = 'eye' | 'body' | 'note' | 'heard' | 'said' | 'act'
+interface Line { n: number; kind: Kind; text: string; warn: boolean }
+const log = ref<Line[]>([])
+let lineN = 0
 const book = planBook()
 const plan = shallowRef<PlanLogState>(book.state())
 const mutters = ref(true)
@@ -65,12 +70,18 @@ const mapOn = ref(false)
 const grippers = ref(true)
 const drivesState = shallowRef<DrivesBarsState | null>(null)
 const lastPrompt = ref('')
+const lastReply = ref('')
 const cost = ref('')
 const inView = ref<string[]>([])
 const earlier = ref<string[]>([])
+const hands = ref('empty')
 const eyeWho = ref('colour')
+const eyeOn = ref(true)
+const muted = ref(false)
 const settings = reactive({ mode: 'reflex' as Mode, budget: 4096, steps: 6, cache: true, soul: '', depthFrom: 'scene', feed: 'clear', captions: false, every: 20, prompt: 'describe what is in front of you in one sentence.' })
-const say = (kind: 'eye' | 'body' | 'note' | 'heard' | 'said', line: string, level: HbLogLine['level'] = 'info') => (log.value = [...log.value.slice(-200), { t: Date.now(), line: `${kind}: ${line}`, level }])
+const say = (kind: Kind, line: string, level: 'info' | 'warn' = 'info') => (log.value = [...log.value.slice(-200), { n: ++lineN, kind, text: line, warn: level === 'warn' }])
+const logEl = ref<HTMLElement | null>(null)
+watch(log, () => requestAnimationFrame(() => logEl.value?.scrollTo({ top: logEl.value.scrollHeight })))
 const canCloneNow = computed(() => (void tick.value, canClone(jobs.value?.picks.get('voice')?.snapshot().loaded)))
 // his own voice, cloned as soon as a voice that clones has loaded
 watch(canCloneNow, (ok) => { if (ok && !STUB && !voice.cloned) void cloneOwnVoice(voice) })
@@ -79,7 +90,7 @@ const loaded = <T,>(job: Job) => jobs.value?.picks.get(job)?.snapshot().loaded a
 // --- the world and the body
 const world = new World({
   log: (k, l) => say(k, l),
-  say: async (text) => (say('said', text), await voice.say(text)),
+  say: async (text) => (say('said', text), await speak(text)),
   gesture: (g) => stage.value?.gesture(g),
 })
 const voice = speaker(() => loaded<Engine>('voice') ?? null, {
@@ -93,6 +104,7 @@ const voice = speaker(() => loaded<Engine>('voice') ?? null, {
   halt: () => stage.value?.stop(),
 })
 const bodyName = ref('mannequin')
+const TOOLS = world.tools().map((t) => ({ name: t.name, description: t.description ?? '' }))
 const bodyLoaded = ref(false)
 let head = 1.6
 
@@ -128,6 +140,14 @@ async function memAct(id: string) {
   const r = await mem.compact()
   memWrote()
   memLine.value = r ? `consolidated: ${JSON.stringify(r).slice(0, 80)}` : ''
+}
+async function forgetEpisodes() {
+  await memReady
+  if (!mem) return
+  const gone = mem.all().filter((m) => m.kind === 'episode')
+  await mem.remove(gone.map((m) => m.id))
+  memWrote()
+  memLine.value = `forgot ${gone.length} episodes.`
 }
 const readIn = async (files: File[], o: { onFile: (e: { name: string; chunks: number; note?: string }) => void }) => {
   await memReady
@@ -221,8 +241,9 @@ function perceive(): Perception<World> {
   }
   const seenIds = new Set(seen.map((s) => s.id))
   const before = [...world.beliefs.entries()].filter(([id]) => !seenIds.has(id))
+  hands.value = world.held ? `holding the ${world.held.name}` : 'empty'
   inView.value = seen.map((s) => `${s.name}, ${s.dist.toFixed(1)} m, ${s.bearing > 0 ? 'right' : s.bearing < 0 ? 'left' : 'ahead'} ${Math.abs(s.bearing)} deg`)
-  earlier.value = before.map(([id, b]) => `${id}${b.on ? ` on the ${b.on}` : ''}, ${Math.round((Date.now() - b.at) / 1000)} s ago`)
+  earlier.value = before.map(([id, b]) => `${world.things.find((t) => t.id === id)?.name ?? id}${b.on ? ` on the ${b.on}` : ''}, ${Math.round((Date.now() - b.at) / 1000)} s ago`)
   return {
     sections: [
       { name: 'I SEE NOW', priority: 8, text: seen.map((s) => `${s.name} ${s.dist.toFixed(1)} m at ${s.bearing} deg`).join('\n') || 'nothing' },
@@ -238,12 +259,13 @@ function perceive(): Perception<World> {
 
 // --- the mind
 let agent: Agent<World> | null = null
+let running: Agent<World> | null = null
 let saying = ''
 const goalBook = makeGoals(world)
 const options = (): MindOptions => ({
     world,
     goals: goalBook,
-    brain: () => loaded<ChatEngine>('chat') ?? null,
+    brain: currentBrain,
     memory,
     mode: settings.mode,
     budgetTokens: Math.round(settings.budget / 4),
@@ -254,11 +276,12 @@ const options = (): MindOptions => ({
     onEvent: onAgent,
     onSay: (text, final) => {
       saying += text
-      if (final && saying.trim()) (say('said', saying.trim()), void voice.say(saying.trim()), (saying = ''))
+      if (final && saying.trim()) (say('said', saying.trim()), void speak(saying.trim()), (saying = ''))
     },
   })
 const build = () => (agent = mind(options()))
 function onAgent(e: AgentEvent) {
+  if (e.type === 'step') say('act', `${e.result.step.tool}(${e.result.step.args.join(', ')}) : ${e.result.text}`, e.result.ok ? 'info' : 'warn')
   if (book.push(e)) {
     plan.value = book.state()
     if (e.type === 'plan') void maybeReflect()
@@ -267,6 +290,7 @@ function onAgent(e: AgentEvent) {
     const c = agent.cost
     cost.value = `${c.modelCalls} model calls, ${c.reflexHits} rule hits, ${c.cacheHits} reused plans, last prompt ${c.lastPromptTokens} tokens, last reply ${c.lastReplyMs} ms`
     lastPrompt.value = agent.system().slice(0, 1200)
+    lastReply.value = e.result.said.join(' ') || `no words; the turn ended ${e.result.ended}.`
   }
 }
 async function run(text: string, why: 'heard' | 'free' = 'heard', once = false) {
@@ -276,8 +300,17 @@ async function run(text: string, why: 'heard' | 'free' = 'heard', once = false) 
   try {
     // step once: the same mind with one model call per order
     const a = once ? mind({ ...options(), steps: 1 }) : agent
+    running = a
     const r = await a.handle(text.trim().toLowerCase(), 'heard')
-    if (r.ended === 'no-brain' && !r.results.length) say('note', 'no rule fits that, and no brain is loaded. load one in setup, or try an order below.', 'warn')
+    // an order that set a goal (bring me the wrench) keeps going on goal turns until it is done or stuck
+    if (r.goal) {
+      for (let i = 0; i < 10 && goalBook.active() && running === a; i++) {
+        const g = await a.handle('', 'goal')
+        if (!g.results.length) break
+      }
+      return
+    }
+    if (r.ended === 'no-brain' && !r.results.length) say('note', 'no rule fits that, and no brain is loaded. load one in the brain tab, or try an order below.', 'warn')
   } catch (err) {
     say('note', err instanceof Error ? err.message : String(err), 'warn')
   } finally {
@@ -293,6 +326,8 @@ function send() {
 }
 function stopAll() {
   agent?.cancel()
+  running?.cancel()
+  clearInterval(freeTimer)
   world.stop()
   voice.stop()
   free.value = false
@@ -304,23 +339,23 @@ let mutterAt = 0
 let plans = 0
 let reflectAt = 0
 let thinking = false
-const recent = () => log.value.slice(-5).map((l) => l.line).join(' / ')
+const recent = () => log.value.slice(-5).map((l) => `${l.kind}: ${l.text}`).join(' / ')
 async function maybeMutter(t: number) {
-  const b = loaded<ChatEngine>('chat')
+  const b = currentBrain()
   if (!b || !mutters.value || busy.value || thinking || t - mutterAt < MUTTER_EVERY * 1000) return
   mutterAt = t
   thinking = true
   try {
-    const line = await mutter(b, settings.soul, `holding ${world.held?.name ?? 'nothing'}. just now: ${log.value.at(-1)?.line ?? 'nothing'}.`)
+    const line = await mutter(b, settings.soul, `holding ${world.held?.name ?? 'nothing'}. just now: ${log.value.at(-1)?.text ?? 'nothing'}.`)
     if (!line) return
     book.think('mutter', line)
     plan.value = book.state()
     // now and then he says it, under his breath (mortise: about one in six)
-    if (!speakingNow.value && Math.random() < 0.16) void voice.say(line)
+    if (!speakingNow.value && Math.random() < 0.16) void speak(line)
   } catch { /* a mutter that fails is dropped */ } finally { thinking = false }
 }
 async function maybeReflect() {
-  const b = loaded<ChatEngine>('chat')
+  const b = currentBrain()
   if (!b || ++plans % REFLECT_PLANS || performance.now() - reflectAt < REFLECT_GAP * 1000) return
   reflectAt = performance.now()
   try {
@@ -340,6 +375,7 @@ watch(free, async (on) => {
   clearInterval(freeTimer)
   if (!on) return
   await loadDrives()
+  if (!free.value) return
   drivesLoop ??= freeRun()
   freeTimer = window.setInterval(() => {
     const r = drivesLoop!.tick(1)
@@ -354,10 +390,16 @@ watch(free, async (on) => {
 
 // --- captions on a timer
 let captionAt = 0
+// with the endpoint connected and the eye frame on, the endpoint's own model looks
+function remoteEyes(): AskFn | null {
+  if (brainTier.value !== 'remote' || !endpoint.eye) return null
+  const vlm = endpointVlm({ base: endpoint.base.trim(), model: endpoint.model.trim(), ...(endpoint.key ? { apiKey: endpoint.key } : {}) })
+  return (image, question) => vlm.ask(image, question)
+}
 async function glance() {
-  const ask = loaded<AskFn>('vision')
+  const ask = remoteEyes() ?? loaded<AskFn>('vision')
   const src = render(320, 160, false)
-  if (!ask || !src) return say('eye', 'no eyes model loaded. pick one in setup.', 'warn')
+  if (!ask || !src) return say('eye', 'no eyes model loaded. pick one in the brain tab.', 'warn')
   try {
     caption = await ask(src, settings.prompt)
     say('eye', caption)
@@ -366,47 +408,101 @@ async function glance() {
   }
 }
 
-// --- the stage verbs
-const VERBS = computed<Verb[]>(() => [
-  { id: 'follow', label: follow.value ? 'free camera' : 'follow' },
-  { id: 'map', label: mapOn.value ? 'hide map' : 'map' },
-  { id: 'grippers', label: grippers.value ? 'hide grippers' : 'grippers' },
-  { id: 'free', label: free.value ? 'prompted' : 'free run' },
-  ...(busy.value || free.value ? [{ id: 'stop', label: 'stop' }] : []),
-])
-watch(VERBS, (v) => { if (awake.value) stage.value?.setVerbs(v) })
-
-// --- gate
+// --- the brain: tier 0 reflex (no model), tier 1 a model in this tab, tier 2 your own endpoint
+const brainTier = ref<'reflex' | 'web' | 'remote'>('reflex')
+const remote = shallowRef<ChatEngine | null>(null)
+const endpoint = reactive({ base: 'http://localhost:11434/v1', model: '', key: '', eye: false })
+const remoteNote = ref('')
+const webNote = ref('')
+const keyShown = computed(() => (endpoint.key ? maskKey(endpoint.key) : ''))
+// the engine the in tab tier uses, kept when the pickers change their choice
+const webBrain = shallowRef<ChatEngine | null>(null)
+/** The brain of the chosen tier, for orders, mutters and reflections alike. */
+const currentBrain = (): ChatEngine | null => (brainTier.value === 'remote' ? remote.value : brainTier.value === 'web' ? webBrain.value : null)
+const webName = ref('')
+const brainLine = computed(() => (brainTier.value === 'remote' ? `your endpoint, ${endpoint.model}` : brainTier.value === 'web' && webBrain.value ? `in this tab, ${webName.value}` : 'reflex (no model)'))
+function useReflex() {
+  brainTier.value = 'reflex'
+  build()
+  say('note', 'the reflex brain decides: rules, drives and memory lookups.')
+}
 const presetOptions = computed(() => {
   void tick.value
   const totals = new Map((jobs.value?.presets() ?? []).map((p) => [p.id, p.total]))
-  return [...PRESETS.map((p) => ({ value: p.id, label: `${p.label}, ${totals.get(p.id) ?? ''}`.replace(/, $/, '') })), { value: 'rules', label: 'rules only, no download' }]
+  return PRESETS.map((p) => ({ value: p.id, label: `${p.label}, ${totals.get(p.id) ?? ''}`.replace(/, $/, '') }))
 })
-const goLabel = computed(() => {
-  void tick.value
-  if (waking.value) return 'waking...'
-  if (preset.value === 'rules') return 'wake him up'
-  const t = jobs.value?.presets().find((p) => p.id === preset.value)?.total
-  return t ? `wake him up, ${t}` : 'wake him up'
-})
-async function wake() {
-  if (waking.value || !jobs.value) return
+async function useWeb() {
+  if (!jobs.value || waking.value) return
   waking.value = true
-  gateNote.value = ''
+  webNote.value = 'downloading.'
   try {
-    if (preset.value !== 'rules') {
-      jobs.value.applyPreset(preset.value)
-      await jobs.value.loadAll().catch((err: unknown) => say('note', `not everything loaded: ${err instanceof Error ? err.message : String(err)}. he wakes with what did.`, 'warn'))
-    }
-    await memReady
+    jobs.value.applyPreset(preset.value)
+    await jobs.value.loadAll().catch((err: unknown) => say('note', `not everything loaded: ${err instanceof Error ? err.message : String(err)}. he uses what did.`, 'warn'))
+    const engine = loaded<ChatEngine>('chat') ?? null
+    if (engine) (webBrain.value = engine, (webName.value = jobs.value.picks.get('chat')?.snapshot().chosen ?? 'a model'))
+    if (brainTier.value !== 'remote') brainTier.value = webBrain.value ? 'web' : 'reflex'
+    webNote.value = engine ? 'loaded. the model decides in json.' : 'no chat model loaded. he stays on the brain he had.'
     build()
-    awake.value = true
-    stage.value?.setVerbs(VERBS.value)
-    say('note', loaded('chat') ? 'awake. a brain is loaded; it decides in json.' : 'awake on rules. give an order, or load a brain in setup.')
   } finally {
     waking.value = false
   }
 }
+function onWebLoaded() {
+  const engine = loaded<ChatEngine>('chat') ?? null
+  if (!engine) return
+  webBrain.value = engine
+  webName.value = jobs.value?.picks.get('chat')?.snapshot().chosen ?? 'a model'
+  // a download that lands after you connected an endpoint does not take him off it
+  if (brainTier.value === 'remote') return
+  brainTier.value = 'web'
+  build()
+  say('note', 'a model in this tab decides now, in json.')
+}
+async function useRemote() {
+  if (!endpoint.base.trim() || !endpoint.model.trim()) return (remoteNote.value = 'name the endpoint and its model first.')
+  remoteNote.value = 'connecting.'
+  const engine = openaiCompatible({ base: endpoint.base.trim(), model: endpoint.model.trim(), ...(endpoint.key ? { apiKey: endpoint.key } : {}), llamaParams: true })
+  try {
+    await engine.complete([{ role: 'user', content: 'reply with the word ready.' }], { maxTokens: 8 })
+  } catch (err) {
+    const why = err instanceof Error ? err.message : String(err)
+    remoteNote.value = `the endpoint did not answer: ${endpoint.key ? why.split(endpoint.key).join('[key]') : why}`
+    return
+  }
+  remote.value = engine
+  brainTier.value = 'remote'
+  remoteNote.value = `connected to ${endpoint.model}${keyShown.value ? `, key ${keyShown.value}` : ''}.`
+  build()
+  say('note', `your endpoint decides now: ${endpoint.model}.`)
+}
+
+// --- the bar over the rack, as arbor's header: status, prompted or free run, stop
+const runMode = computed({ get: () => (free.value ? 'free' : 'prompted'), set: (v: string) => (free.value = v === 'free') })
+const status = computed(() => (waking.value ? { s: 'load' as const, t: 'waking' } : busy.value ? { s: 'busy' as const, t: 'acting' } : speakingNow.value ? { s: 'live' as const, t: 'speaking' } : free.value ? { s: 'live' as const, t: 'free run' } : { s: 'ok' as const, t: 'idle' }))
+
+// --- gate: he wakes on the reflex brain, with nothing to download
+async function wake() {
+  if (waking.value) return
+  waking.value = true
+  try {
+    await memReady
+    build()
+    awake.value = true
+    stage.value?.setVerbs([])
+    say('note', 'awake on the reflex brain. give an order, or load a model in the brain tab.')
+  } finally {
+    waking.value = false
+  }
+}
+async function testLine() {
+  await voice.say('this is how i sound.')
+}
+// mute silences what he says; the words still show in the talk log
+function speak(text: string): Promise<void> {
+  return muted.value ? Promise.resolve() : voice.say(text)
+}
+watch(() => muted.value, (m) => { if (m) voice.stop() })
+watch(follow, (on) => { const s = stage.value; if (s) (s.stage.setFollow(on), on || placeCamera()) })
 
 // his own body by default, from the dog site; the mannequin offline or on ?stub
 let ownTry = false
@@ -436,6 +532,15 @@ function forgetRoom() {
 
 watch(() => settings.mode + settings.budget + settings.steps + settings.cache + settings.soul, () => { if (awake.value) build() })
 
+// arbor's view: three quarters from the front right, the back wall and the bench in frame
+function placeCamera() {
+  const s = stage.value
+  if (!s) return
+  s.stage.camera.position.set(4.4, 3.3, 6.2)
+  s.stage.controls.target.set(-0.4, 0.6, -0.5)
+  s.stage.controls.update()
+}
+
 let raf = 0
 let last = 0
 let perceiveAt = 0
@@ -445,10 +550,9 @@ onMounted(async () => {
   const shared = hooks.env ? { env: hooks.env } : {}
   jobs.value = useJobsPick(JOBS.map((job) => ({ job, required: job === 'chat', options: { ...shared, loader: hooks.loaderFor?.(job) ?? jobLoader(job) } })), PRESETS, shared)
   offs.push(jobs.value.subscribe(() => tick.value++))
-  if (preset.value !== 'rules') jobs.value.applyPreset(preset.value)
+  jobs.value.applyPreset(preset.value)
   chipPick.value = jobs.value.picks.get('chat') ?? null
   if (!hooks.env) void probe().then((env) => jobs.value?.update({ env }))
-  offs.push(watch(() => tick.value, () => { if (awake.value && agent) build() }))
 
   const s = characterStage(stageEl.value!, { name: 'him', clips: HUMAN_CLIPS, verbs: [], framing: 'full', hello: 'hello.' })
   stage.value = s
@@ -457,9 +561,7 @@ onMounted(async () => {
     world.wear(s.body?.avatar.root ?? null)
     head = s.body?.avatar.humanoid?.headHeight ?? 1.6
     s.stage.setFollow(follow.value)
-    s.stage.camera.position.set(4.2, 3.6, 5.6)
-    s.stage.controls.target.set(0, 0.7, 0)
-    s.stage.controls.update()
+    placeCamera()
   }
   offs.push(s.on((e) => {
     if (e.type === 'loaded') {
@@ -470,13 +572,6 @@ onMounted(async () => {
     } else if (e.type === 'failed') {
       bodyName.value = ownTry ? 'mannequin. his own body did not load here.' : e.message
       ownTry = false
-    }
-    else if (e.type === 'verb') {
-      if (e.id === 'follow') (follow.value = !follow.value, s.stage.setFollow(follow.value), follow.value || place())
-      else if (e.id === 'map') mapOn.value = !mapOn.value
-      else if (e.id === 'grippers') grippers.value = !grippers.value
-      else if (e.id === 'free') free.value = !free.value
-      else if (e.id === 'stop') stopAll()
     }
   }))
   place()
@@ -495,7 +590,7 @@ onMounted(async () => {
       if (mapOn.value) mapRef.value?.frame()
       void maybeMutter(t)
       if (t - perceiveAt > 700) (perceiveAt = t, perceive())
-      if (settings.captions && loaded('vision') && t - captionAt > settings.every * 1000) (captionAt = t, void glance())
+      if (settings.captions && (loaded('vision') || remoteEyes()) && t - captionAt > settings.every * 1000) (captionAt = t, void glance())
     }
     raf = requestAnimationFrame(frame)
   }
@@ -523,61 +618,67 @@ onBeforeUnmount(() => {
       <Teleport v-if="stage && !awake" :to="stageEl as HTMLElement">
         <div class="hb-gate-wrap">
           <section class="hb-gate-card" aria-label="wake him up">
-            <div class="hb-gate-head"><span>room</span><span>a room for a mind</span></div>
+            <div class="hb-gate-head"><span>room</span><span>embodied twin</span></div>
             <div class="hb-gate-body">
               <h2 class="hb-gate-name">room</h2>
-              <p class="hb-gate-note">a body with eyes, two hands, a memory and a voice, dropped into a workshop. with a model loaded the model makes every decision. without one he runs on rules.</p>
+              <p class="hb-gate-note">a body, eyes, two hands, a memory and a voice in a small workshop. he starts on a reflex brain with no model. load a language model from the brain tab when you want him to think.</p>
               <AppParts app="room" />
-              <label class="hb-field"><span class="hb-label">models</span><HbSelect v-model="preset" :options="presetOptions" /></label>
-              <p v-if="gateNote" class="hb-note is-err" role="alert">{{ gateNote }}</p>
               <div class="hb-gate-acts">
-                <button type="button" class="hb-btn hb-btn-go hb-btn-lg hb-gate-go" :aria-busy="waking || undefined" @click="wake">{{ goLabel }}</button>
+                <button type="button" class="hb-btn hb-btn-go hb-btn-lg hb-gate-go" :aria-busy="waking || undefined" @click="wake">{{ waking ? 'waking...' : 'wake him up' }}</button>
               </div>
             </div>
           </section>
         </div>
       </Teleport>
+      <Teleport v-if="stage && awake" :to="stageEl as HTMLElement">
+        <div class="sx-x-bar" role="toolbar" aria-label="what he is doing">
+          <HbPill :status="status.s">{{ status.t }}</HbPill>
+          <HbSeg v-model="runMode" :options="[{ label: 'prompted', value: 'prompted' }, { label: 'free run', value: 'free' }]" />
+          <button type="button" class="hb-btn hb-btn-sm" title="stop what he is doing" @click="stopAll">stop</button>
+        </div>
+        <p class="sx-x-hint">drag to orbit. drop a .vrm, .glb or .fbx on the stage to change the body.</p>
+      </Teleport>
       <Teleport v-if="stage && awake" :to="stage.inset">
-        <EyeInset ref="eyeRef" v-model:selected="eyeWho" :who="EYES" :draw="drawEye" :width="320" :height="160" />
+        <EyeInset v-if="eyeOn" ref="eyeRef" v-model:selected="eyeWho" :who="EYES" :draw="drawEye" :width="320" :height="160" />
         <MapInset v-if="mapOn" ref="mapRef" :map="mapState" :size="160" />
       </Teleport>
 
       <HbRack v-if="awake" :tabs="TABS" label="room">
         <template #talk>
           <div class="sx-x-talk">
-            <AppParts app="room" />
-            <HbRackLog class="sx-x-log" :lines="log" empty="nothing yet. give him an order." label="what happened" />
-            <p class="sx-x-row"><button v-for="o in ORDERS" :key="o" type="button" class="hb-btn hb-btn-sm" @click="run(o)">{{ o }}</button></p>
+            <ol ref="logEl" class="sx-x-log" aria-label="what happened" aria-live="polite">
+              <li v-if="!log.length" class="sx-x-empty">nothing yet. give him an order.</li>
+              <li v-for="l in log" :key="l.n" :class="[`is-${l.kind}`, { 'is-warn': l.warn }]"><b>{{ l.kind }}</b><span>{{ l.text }}</span></li>
+            </ol>
+            <p class="sx-x-row"><button v-for="o in ORDERS" :key="o.label" type="button" class="hb-btn hb-btn-sm sx-x-chip" @click="run(o.say ?? o.label)">{{ o.label }}</button></p>
             <form class="sx-x-compose" @submit.prevent="send">
-              <input v-model="order" class="hb-input" type="text" placeholder="say something or give an order" aria-label="order">
-              <button type="submit" class="hb-btn hb-btn-go">send</button>
+              <input v-model="order" class="hb-input" type="text" placeholder="say something or give an order" aria-label="order" autocomplete="off">
               <HbMicButton listen :speaking="speakingNow" @final="heard" />
+              <button type="submit" class="hb-btn hb-btn-go" aria-label="send">send</button>
             </form>
           </div>
         </template>
         <template #mind>
           <section class="sx-x-pad">
+            <h3 class="hb-panel-hd">state</h3>
+            <dl class="sx-x-kv"><dt>brain</dt><dd>{{ brainLine }}</dd><dt>doing</dt><dd>{{ busy ? 'acting on an order' : free ? 'free run' : 'waiting' }}</dd><dt>hands</dt><dd>{{ hands }}</dd></dl>
+            <h3 class="hb-panel-hd">drives <small>free run</small></h3>
             <DrivesBars v-if="drivesState" :state="drivesState" />
-            <p v-else class="hb-note">drives move in free run. press free run on the stage.</p>
+            <p v-else class="hb-note">drives move in free run. switch to free run over the rack.</p>
+            <h3 class="hb-panel-hd">in view <small>the eye</small></h3>
+            <ul v-if="inView.length" class="hb-list"><li v-for="l in inView" :key="l">{{ l }}</li></ul>
+            <p v-else class="hb-note">nothing he knows is in front of him.</p>
+            <h3 class="hb-panel-hd">seen earlier <small>beliefs</small></h3>
+            <ul v-if="earlier.length" class="hb-list"><li v-for="l in earlier" :key="l">{{ l }}</li></ul>
+            <p v-else class="hb-note">nothing yet.</p>
             <PlanLog :state="plan" :steps="false" />
             <h3 class="hb-panel-hd">steps</h3>
             <StepLog :steps="plan.steps" />
-            <h3 class="hb-panel-hd">in view</h3>
-            <ul v-if="inView.length" class="hb-list"><li v-for="l in inView" :key="l">{{ l }}</li></ul>
-            <p v-else class="hb-note">nothing he knows is in front of him.</p>
-            <h3 class="hb-panel-hd">seen earlier</h3>
-            <ul v-if="earlier.length" class="hb-list"><li v-for="l in earlier" :key="l">{{ l }}</li></ul>
-            <p v-else class="hb-note">nothing yet.</p>
-            <HbFold summary="how he decides" persist-key="x-room-decide">
-              <div class="sx-x-pad">
-                <label class="hb-field"><span class="hb-label">who decides</span><HbSelect v-model="settings.mode" :options="MODES" /></label>
-                <HbToggleRow v-model="settings.cache" label="reuse plans" description="an order heard before runs its old plan" />
-                <label class="hb-field"><span class="hb-label">extra soul</span><textarea v-model="settings.soul" class="hb-input" rows="2" placeholder="a line about who he is" /></label>
-                <HbToggleRow v-model="mutters" label="mutters" description="thoughts of his own between orders, with a brain loaded" />
-                <HbSlider v-model="settings.steps" label="max steps per order" :min="1" :max="14" :step="1" />
-                <HbSlider v-model="settings.budget" label="context" :min="2048" :max="12288" :step="1024" unit=" tokens" />
-              </div>
-            </HbFold>
+            <h3 class="hb-panel-hd">last prompt and reply</h3>
+            <pre class="sx-x-pre">{{ lastPrompt ? `${lastPrompt}\n\nreply: ${lastReply}` : 'no language model has been asked yet.' }}</pre>
+            <p class="hb-note">session cost: {{ cost || 'nothing run yet' }}</p>
+            <HbToggleRow v-model="eyeOn" label="show the eye view on the stage" />
+            <HbToggleRow v-model="mutters" label="mutters" description="thoughts of his own between orders, with a brain loaded" />
           </section>
         </template>
         <template #memory>
@@ -587,12 +688,56 @@ onBeforeUnmount(() => {
             <label class="hb-field"><span class="hb-label">teach him a rule</span><input v-model="memNote" class="hb-input" type="text" placeholder="rule: mugs live on the shelf" @keydown.enter="memAdd"></label>
             <p v-if="memNote.trim()" class="sx-x-row"><button type="button" class="hb-btn" @click="memAdd">add</button></p>
             <SourcesDrop :ingest="readIn" />
+            <p class="sx-x-row"><button type="button" class="hb-btn" @click="forgetEpisodes">forget episodes</button></p>
+            <p class="hb-note">episodes are written as he lives and kept in this browser. drop your own notes or profile files here to deepen what he knows; nothing leaves the tab.</p>
             <p v-if="memLine" class="hb-note">{{ memLine }}</p>
           </section>
         </template>
-        <template #setup>
+        <template #body>
           <section class="sx-x-pad">
-            <ModelJobs v-if="jobs" :jobs="jobs" :go="false" />
+            <h3 class="hb-panel-hd">body</h3>
+            <dl class="sx-x-kv"><dt>model</dt><dd>{{ bodyName }}</dd></dl>
+            <AvatarDrop :options="{ label: 'load model', hint: 'drop a vrm, glb, gltf or fbx' }" @use="useBody" />
+            <p class="sx-x-row"><button v-if="bodyLoaded" type="button" class="hb-btn" @click="stage?.showPlaceholder()">mannequin</button><button v-else-if="!STUB" type="button" class="hb-btn" @click="wearOwn">his own body</button></p>
+            <HbToggleRow v-model="grippers" label="grippers" description="the two hands he picks things up with" />
+            <HbToggleRow v-model="follow" label="camera follows him" />
+            <HbToggleRow v-model="mapOn" label="map" description="the floor plan he built from what he saw" />
+            <h3 class="hb-panel-hd">tools <small>the body api</small></h3>
+            <ul class="sx-x-tools"><li v-for="t in TOOLS" :key="t.name"><code>{{ t.name }}</code> <span>{{ t.description }}</span></li></ul>
+            <HbFold summary="room" persist-key="x-room-room">
+              <p class="sx-x-row"><button type="button" class="hb-btn" @click="newRoom">new random room</button><button type="button" class="hb-btn" @click="forgetRoom">forget this room</button></p>
+            </HbFold>
+          </section>
+        </template>
+        <template #brain>
+          <section class="sx-x-pad">
+            <div class="sx-x-tier" :class="{ 'is-on': brainTier === 'reflex' }">
+              <h3 class="hb-panel-hd">tier 0 <small>reflex</small></h3>
+              <p class="hb-note">rules, drives and memory lookups. no model, no download, runs anywhere.</p>
+              <p class="sx-x-row"><button type="button" class="hb-btn" :aria-pressed="brainTier === 'reflex'" @click="useReflex">use reflex brain</button></p>
+            </div>
+            <div class="sx-x-tier" :class="{ 'is-on': brainTier === 'web' }">
+              <h3 class="hb-panel-hd">tier 1 <small>in this tab, webgpu</small></h3>
+              <ModelSelect v-if="jobs" :pick="jobs.picks.get('chat')" @loaded="onWebLoaded" />
+              <label class="hb-field"><span class="hb-label">or a set for every job</span><HbSelect v-model="preset" :options="presetOptions" /></label>
+              <p class="sx-x-row"><button type="button" class="hb-btn" :aria-busy="waking || undefined" @click="useWeb">download and use</button></p>
+              <p v-if="webNote" class="hb-note">{{ webNote }}</p>
+            </div>
+            <div class="sx-x-tier" :class="{ 'is-on': brainTier === 'remote' }">
+              <h3 class="hb-panel-hd">tier 2 <small>any openai style endpoint</small></h3>
+              <label class="hb-field"><span class="hb-label">base url</span><input v-model="endpoint.base" class="hb-input" type="url" placeholder="http://localhost:11434/v1" autocomplete="off"></label>
+              <label class="hb-field"><span class="hb-label">model</span><input v-model="endpoint.model" class="hb-input" type="text" placeholder="gemma4:e4b" autocomplete="off"></label>
+              <label class="hb-field"><span class="hb-label">key, optional. it stays in this browser.</span><input v-model="endpoint.key" class="hb-input" type="password" autocomplete="off"></label>
+              <HbToggleRow v-model="endpoint.eye" label="send the eye frame" description="for a model that takes images: gemma4, qwen3.5, or janus-pro-7b on llama-server" />
+              <p class="sx-x-row"><button type="button" class="hb-btn" @click="useRemote">connect and use</button></p>
+              <p class="hb-note">{{ remoteNote || 'ollama, llama.cpp server, lm studio, or a machine on your network.' }}</p>
+            </div>
+            <h3 class="hb-panel-hd">free run</h3>
+            <HbSlider v-model="settings.steps" label="max steps per order" :min="1" :max="14" :step="1" />
+            <label class="hb-field"><span class="hb-label">who decides with a model</span><HbSelect v-model="settings.mode" :options="MODES" /></label>
+            <HbToggleRow v-model="settings.cache" label="reuse plans" description="an order heard before runs its old plan" />
+            <HbSlider v-model="settings.budget" label="context" :min="2048" :max="12288" :step="1024" unit=" tokens" />
+            <label class="hb-field"><span class="hb-label">extra soul, added to the prompt</span><textarea v-model="settings.soul" class="hb-input" rows="3" placeholder="anything else he should always know about himself" /></label>
             <HbFold summary="eyes" persist-key="x-room-eyes">
               <div class="sx-x-pad">
                 <label class="hb-field"><span class="hb-label">depth from</span><HbSelect v-model="settings.depthFrom" :options="[{ value: 'scene', label: 'the scene, no model' }, { value: 'model', label: 'the depth model' }]" /></label>
@@ -603,25 +748,25 @@ onBeforeUnmount(() => {
                 <p class="sx-x-row"><button type="button" class="hb-btn" @click="glance">glance now</button></p>
               </div>
             </HbFold>
-            <HbFold summary="body" persist-key="x-room-body">
-              <div class="sx-x-pad">
-                <AvatarDrop :options="{ label: 'load a body file', hint: 'drop a vrm, glb, gltf or fbx' }" @use="useBody" />
-                <p class="sx-x-row"><button v-if="bodyLoaded" type="button" class="hb-btn" @click="stage?.showPlaceholder()">back to the mannequin</button><button v-else-if="!STUB" type="button" class="hb-btn" @click="wearOwn">his own body</button></p>
-                <p class="hb-note">{{ bodyName }}</p>
-              </div>
-            </HbFold>
-            <HbFold summary="voice clone" persist-key="x-room-voice">
-              <VoiceClone :speaker="voice" :can="canCloneNow" />
-            </HbFold>
-            <HbFold summary="room" persist-key="x-room-room">
-              <p class="sx-x-row"><button type="button" class="hb-btn" @click="newRoom">new random room</button><button type="button" class="hb-btn" @click="forgetRoom">forget this room</button></p>
+            <HbFold summary="every job's model" persist-key="x-room-jobs">
+              <ModelJobs v-if="jobs" :jobs="jobs" :go="false" />
             </HbFold>
           </section>
         </template>
+        <template #voice>
+          <section class="sx-x-pad">
+            <h3 class="hb-panel-hd">voice <small>{{ muted ? 'muted' : 'on' }}</small></h3>
+            <ModelSelect v-if="jobs" :pick="jobs.picks.get('voice')" />
+            <p class="sx-x-row"><button type="button" class="hb-btn" @click="testLine">test line</button></p>
+            <HbToggleRow v-model="muted" label="mute" />
+            <HbFold summary="voice clone" persist-key="x-room-voice">
+              <VoiceClone :speaker="voice" :can="canCloneNow" />
+            </HbFold>
+            <p class="hb-note">he speaks with the voice picked here; a voice that clones takes his own voice from the dog site.</p>
+          </section>
+        </template>
         <template #detail>
-          <p class="hb-note">session cost: {{ cost || 'nothing run yet' }}</p>
-          <details><summary>last system prompt</summary><pre class="sx-x-pre">{{ lastPrompt }}</pre></details>
-          <p class="hb-note">clips for a dropped body and a remote endpoint as the brain come from the model list's own model form; walk clips are not in the libraries yet.</p>
+          <AppParts app="room" />
         </template>
       </HbRack>
     </div>
@@ -633,14 +778,34 @@ onBeforeUnmount(() => {
 .sx-x > .hb-lay-body { grid-row: 1; }
 /* the doing chip in ink: the one pink in view is the action */
 .sx-x :deep(.hb-stage-tag > span) { background: var(--hb-paper); color: var(--hb-ink); box-shadow: inset 0 0 0 1.5px var(--hb-ink); }
+/* arbor keeps the eye view at the bottom left of the stage */
+.sx-x :deep(.hb-lay-inset) { top: auto; bottom: var(--hb-s3); }
+.sx-x-bar { position: absolute; top: var(--hb-s3); right: calc(var(--hb-s3) + 52px); z-index: 3; display: flex; align-items: center; gap: var(--hb-s2); }
+.sx-x-hint { position: absolute; right: var(--hb-s3); bottom: var(--hb-s3); left: calc(min(320px, 46%) + var(--hb-s5)); z-index: 2; margin: 0; padding: 4px 8px; font: 11px/1.4 var(--hb-utility); color: var(--hb-ink-2); background: color-mix(in srgb, var(--hb-paper) 85%, transparent); pointer-events: none; }
 .sx-x-pad { display: grid; gap: var(--hb-s3); }
+.sx-x-pad h3 small { font-weight: 400; color: var(--hb-ink-3); margin-left: 6px; }
 .sx-x-row { display: flex; flex-wrap: wrap; gap: var(--hb-s2); margin: 0; }
 .sx-x-talk { display: flex; flex-direction: column; gap: var(--hb-s2); height: 100%; min-height: 0; }
-.sx-x-log { flex: 1; min-height: 160px; }
+.sx-x-log { flex: 1; min-height: 160px; overflow: auto; margin: 0; padding: var(--hb-s2) var(--hb-s3); list-style: none; border: var(--hb-border) solid var(--hb-ink); background: var(--hb-paper-raised); font: 12px/1.45 var(--hb-utility); }
+.sx-x-log li { display: grid; grid-template-columns: 46px 1fr; gap: var(--hb-s2); padding: 4px 0; }
+.sx-x-log b { text-transform: uppercase; font-size: 11px; color: var(--hb-ink-2); }
+.sx-x-log .is-act span { color: var(--hb-ok, #1f7a3c); }
+.sx-x-log .is-said span, .sx-x-log .is-heard span { color: var(--hb-ink); font-weight: 600; }
+.sx-x-log .is-warn span { color: var(--hb-err, #b00020); }
+.sx-x-empty { display: block; color: var(--hb-ink-3); }
 .sx-x-compose { position: sticky; bottom: 0; display: flex; gap: var(--hb-s2); padding-top: var(--hb-s2); background: var(--hb-paper); }
 .sx-x-compose .hb-input { flex: 1; min-width: 0; }
-.sx-x-pre { white-space: pre-wrap; font-size: 11px; max-height: 200px; overflow: auto; }
+.sx-x-kv { display: grid; grid-template-columns: 70px 1fr; gap: 4px var(--hb-s2); margin: 0; font-size: 12px; }
+.sx-x-kv dt { color: var(--hb-ink-3); }
+.sx-x-kv dd { margin: 0; }
+.sx-x-tier { display: grid; gap: var(--hb-s2); padding: var(--hb-s3); border: var(--hb-border) solid var(--hb-ink); }
+.sx-x-tier.is-on { box-shadow: 4px 4px 0 var(--hb-ink); }
+.sx-x-tools { margin: 0; padding: 0; list-style: none; font-size: 12px; display: grid; gap: 2px; }
+.sx-x-tools span { color: var(--hb-ink-3); }
+.sx-x-pre { white-space: pre-wrap; font-size: 11px; max-height: 200px; overflow: auto; margin: 0; }
 @media (max-width: 900px) {
   .sx-x { height: auto; min-height: calc(100svh - 52px); }
+  .sx-x-bar { left: var(--hb-s3); right: auto; }
+  .sx-x-hint { display: none; }
 }
 </style>

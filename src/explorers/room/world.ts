@@ -2,7 +2,7 @@
 // colliders for @hackbuild/mover, a walker that follows planned paths, and
 // what the body sees from its eyes (rays against the room, as a depth buffer
 // would give). The tools the agent calls act on this world.
-import { BoxGeometry, Color, CylinderGeometry, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Raycaster, SphereGeometry, Vector3, type Object3D, type Scene } from 'three'
+import { BoxGeometry, CanvasTexture, Color, CylinderGeometry, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Raycaster, SphereGeometry, Vector3, type Object3D, type Scene } from 'three'
 import { box, planPath, type Collider, type Spot } from '@hackbuild/mover'
 import { ToolError, type Tool } from '@hackbuild/agent'
 
@@ -10,6 +10,27 @@ export const HALF = 3
 const PINK = 0xfe0386
 const INK = 0x1a1a1a
 const mat = (color: number, o: Partial<{ emissive: number; roughness: number }> = {}) => new MeshStandardMaterial({ color, roughness: o.roughness ?? 0.8, emissive: o.emissive ?? 0 })
+
+/** The pegboard over the workbench, as arbor's back wall has it: a pale board with a grid of holes. */
+function pegboard(): Mesh {
+  const board = new Mesh(new BoxGeometry(1.7, 0.85, 0.02), mat(0xf7f3ea))
+  if (typeof document !== 'undefined') {
+    const c = document.createElement('canvas')
+    c.width = 340
+    c.height = 170
+    const g = c.getContext('2d')
+    if (g) {
+      g.fillStyle = '#f7f3ea'
+      g.fillRect(0, 0, c.width, c.height)
+      g.fillStyle = '#3a3a3a'
+      for (let y = 12; y < c.height; y += 16) for (let x = 12; x < c.width; x += 16) g.fillRect(x, y, 2, 2)
+      board.material = new MeshStandardMaterial({ map: new CanvasTexture(c), roughness: 0.9 })
+    }
+  }
+  board.position.set(-0.6, 1.75, -HALF + 0.05)
+  board.name = 'pegboard'
+  return board
+}
 
 interface Furniture { id: string; name: string; w: number; d: number; h: number; color: number; x: number; z: number; mesh?: Group; on?: boolean }
 interface Thing { id: string; name: string; color: number; shape: 'box' | 'ball' | 'cyl'; size: number; mesh?: Mesh; on: string | null }
@@ -29,6 +50,10 @@ const THINGS: Thing[] = [
   { id: 'coin', name: 'coin', color: 0xe0a829, shape: 'cyl', size: 0.05, on: 'table' },
   { id: 'bottle', name: 'bottle', color: 0x2f5fa7, shape: 'cyl', size: 0.07, on: 'shelf' },
   { id: 'ball', name: 'ball', color: 0x2f5fa7, shape: 'ball', size: 0.12, on: null },
+  // arbor's bench: a dev board on the table, a soldering iron on the workbench, a glow cube on the floor
+  { id: 'devboard', name: 'dev board', color: 0x1f6f43, shape: 'box', size: 0.07, on: 'table' },
+  { id: 'iron', name: 'soldering iron', color: 0x2a2a2a, shape: 'cyl', size: 0.025, on: 'workbench' },
+  { id: 'cube', name: 'glow cube', color: 0xc6ff3d, shape: 'box', size: 0.16, on: null },
 ]
 
 export interface WorldEvents {
@@ -93,7 +118,7 @@ export class World {
     const left = new Mesh(new BoxGeometry(0.08, 2.6, HALF * 2), mat(0xe8e1d1))
     left.position.set(-HALF, 1.3, 0)
     left.name = 'wall'
-    this.group.add(floor, back, left)
+    this.group.add(floor, back, left, pegboard())
     this.colliders = [box(0, 2.6, -HALF, HALF * 2, 0.1), box(-HALF, 2.6, 0, 0.1, HALF * 2), box(HALF + 0.05, 2.6, 0, 0.1, HALF * 2), box(0, 2.6, HALF + 0.05, HALF * 2, 0.1)]
     for (const f of this.furniture) {
       const g = new Group()
@@ -125,7 +150,7 @@ export class World {
     }
     this.things.forEach((t, i) => {
       const geo = t.shape === 'ball' ? new SphereGeometry(t.size, 16, 12) : t.shape === 'cyl' ? new CylinderGeometry(t.size, t.size, t.id === 'coin' ? 0.01 : t.size * 2, 16) : new BoxGeometry(t.size * 1.4, t.size, t.size)
-      const m = new Mesh(geo, mat(t.color, { roughness: 0.5 }))
+      const m = new Mesh(geo, mat(t.color, { roughness: 0.5, ...(t.id === 'cube' ? { emissive: 0x5a8a10 } : {}) }))
       m.castShadow = true
       m.name = t.id
       m.userData.thing = t.id
@@ -141,7 +166,7 @@ export class World {
     const f = this.furniture.find((x) => x.id === on)
     const m = t.mesh!
     if (f) m.position.set(f.x - f.w / 3 + ((i * 0.37) % (f.w * 0.66)), f.h + 0.06 + (t.shape === 'cyl' && t.id !== 'coin' ? t.size : t.size / 2), f.z)
-    else m.position.set(1.6 - i * 0.2, t.size, 1.9)
+    else m.position.set(1.6 - i * 0.2, t.shape === 'box' ? t.size / 2 : t.size, 1.9)
     t.on = on
     this.group.add(m)
   }
@@ -324,7 +349,7 @@ export class World {
       { name: 'walk_to', description: 'walk to a thing or a piece of furniture', parameters: arg, run: async ([name = ''], ctx) => {
         const f = need(name)
         await this.walkTo(f, ctx.signal)
-        return `i am at the ${f.name}.`
+        return f.id === 'person' ? 'i am with you.' : `i am at the ${f.name}.`
       } },
       { name: 'pick_up', description: 'pick up a small thing within reach', parameters: arg, run: ([name = '']) => {
         const t = this.things.find((x) => x.id === need(name).id)
@@ -355,6 +380,18 @@ export class World {
         t.mesh!.position.y = t.size
         t.on = null
         return `i put the ${t.name} down.`
+      } },
+      { name: 'toss', description: 'toss what i hold a few steps ahead', run: () => {
+        if (!this.held) throw new ToolError('i am not holding anything to toss.')
+        const t = this.held
+        this.held = null
+        const r = HALF - 0.3
+        const x = Math.max(-r, Math.min(r, this.mover.position.x + Math.sin(this.yaw) * 1.6))
+        const z = Math.max(-r, Math.min(r, this.mover.position.z + Math.cos(this.yaw) * 1.6))
+        t.mesh!.position.set(x, t.size, z)
+        t.on = null
+        this.ev.log('body', `tossed the ${t.name}`)
+        return `i tossed the ${t.name}. it landed ${Math.hypot(x - this.mover.position.x, z - this.mover.position.z).toFixed(1)} m away.`
       } },
       { name: 'look_around', description: 'turn on the spot and look', run: () => {
         const names = new Set<string>()

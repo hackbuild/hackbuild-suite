@@ -50,7 +50,7 @@ function fitForm() {
 }
 
 // runs: newest first, each with its picture, settings and timings
-interface Run { id: string; image: string; prompt: string; negative: string; steps: number; guidance: number | null; seed: number; model: string; ms: { text: number; unet: number; vae: number; total: number } }
+interface Run { id: string; image: string; prompt: string; negative: string; steps: number; guidance: number | null; seed: number; seeded?: boolean; model: string; ms: { text: number; unet: number; vae: number; total: number } }
 const runs = ref<Run[]>([])
 const current = shallowRef<Run | null>(null)
 const busy = ref(false)
@@ -87,7 +87,7 @@ async function generate() {
       seed: seed.value,
       size: f.sizes[0] ?? 512,
       signal: stop.signal,
-      onStep: (p) => { stage.value = p.stage === 'denoise' ? `step ${p.step} of ${p.steps}` : p.stage === 'text' ? 'reading the prompt' : 'decoding' },
+      onStep: (p) => { stage.value = p.stage === 'denoise' ? `${f.pipeline === 'janus' ? 'token' : 'step'} ${p.step} of ${p.steps}` : p.stage === 'text' ? 'reading the prompt' : 'decoding' },
     })
     const c = document.createElement('canvas')
     c.width = out.width
@@ -95,7 +95,7 @@ async function generate() {
     c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(out.rgba), out.width, out.height), 0, 0)
     const r: Run = {
       id: Date.now().toString(36), image: c.toDataURL('image/png'), prompt: prompt.value.trim(), negative: f.negative ? negative.value : '', steps: steps.value,
-      guidance: f.guidance ? guidance.value : null, seed: out.seed, model: rec.value.id,
+      guidance: f.guidance ? guidance.value : null, seed: out.seed, seeded: out.seeded !== false, model: rec.value.id,
       ms: { text: Math.round(out.ms.text), unet: Math.round(out.ms.unet), vae: Math.round(out.ms.vae), total: Math.round(performance.now() - t0) },
     }
     runs.value = [r, ...runs.value].slice(0, 40)
@@ -118,7 +118,7 @@ const pinkAct = async () => {
   if (job.value) void generate()
 }
 
-const history = computed<HbHistoryItem[]>(() => runs.value.map((r) => ({ id: r.id, thumb: r.image, label: r.prompt, meta: `${RECORDS.find((x) => x.id === r.model)?.label ?? r.model}, seed ${r.seed}, ${r.steps} steps` })))
+const history = computed<HbHistoryItem[]>(() => runs.value.map((r) => ({ id: r.id, thumb: r.image, label: r.prompt, meta: `${RECORDS.find((x) => x.id === r.model)?.label ?? r.model}, ${r.seeded !== false ? `seed ${r.seed}, ${r.steps} steps` : 'unseeded'}` })))
 function restore(it: HbHistoryItem) {
   const r = runs.value.find((x) => x.id === it.id)
   if (!r) return
@@ -128,11 +128,11 @@ function restore(it: HbHistoryItem) {
   negative.value = r.negative
   steps.value = r.steps
   if (r.guidance !== null) guidance.value = r.guidance
-  seed.value = r.seed
+  if (r.seeded !== false) seed.value = r.seed
   locked.value = true
 }
 const removeRun = (it: HbHistoryItem) => { runs.value = runs.value.filter((r) => r.id !== it.id); if (current.value?.id === it.id) current.value = runs.value[0] ?? null }
-const savePng = () => { const r = current.value; if (r) void fetch(r.image).then((b) => b.blob()).then((b) => saveFile(`${r.model}-${r.seed}.png`, b)) }
+const savePng = () => { const r = current.value; if (r) void fetch(r.image).then((b) => b.blob()).then((b) => saveFile(`${r.model}-${r.seeded !== false ? r.seed : r.id}.png`, b)) }
 
 // more: weights from another repo, clear the stored weights of this model
 const repo = ref('')
@@ -221,7 +221,8 @@ onBeforeUnmount(() => {
       <HbHistoryStrip :items="history" :current="current?.id ?? null" removable empty="runs appear here. a press puts the picture, prompt and seed back." @restore="restore" @remove="removeRun" />
       <HbFold summary="more" persist-key="x-generate-more">
         <div class="xg-more">
-      <HbSeed v-model="seed" v-model:locked="locked" label="seed: the same seed and prompt make the same picture" />
+      <HbSeed v-if="form.pipeline !== 'janus'" v-model="seed" v-model:locked="locked" label="seed: the same seed and prompt make the same picture" />
+      <p v-else class="hb-note">janus-pro samples on its own, so a seed repeats nothing here.</p>
       <HbField label="load this model from another hugging face repo" for="xg-repo">
         <HbInput id="xg-repo" v-model="repo" :placeholder="rec.source?.repo ?? 'owner/name'" @keydown.enter="useRepo" />
       </HbField>
