@@ -18,7 +18,7 @@ const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/M
 const file = resolve('dist/single/index.html')
 if (!existsSync(file)) throw new Error('no single build: run npm run build:single first')
 const url = pathToFileURL(file).href
-const TOOLS = [['vision', '#/image/vision'], ['masks', '#/image/masks'], ['relief', '#/image/relief'], ['generate', '#/image/generate']]
+const TOOLS = [['vision', '#/bench/image/vision'], ['masks', '#/bench/image/masks'], ['relief', '#/bench/image/relief'], ['generate', '#/bench/image/generate']]
 const STAMPED = ['id', 'project', 'created', 'updated']
 const keep = mkdtempSync(join(tmpdir(), 'suite-roundtrip-'))
 const errors = []

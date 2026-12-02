@@ -16,7 +16,7 @@ concurrency:
 jobs:
   library-heads:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 60
     env:
       CHROME: /usr/bin/google-chrome
     steps:
@@ -67,10 +67,12 @@ jobs:
         working-directory: hackbuild-suite
         run: |
           fail=0
-          for s in $(node -p 'Object.keys(require("./package.json").scripts).filter((k) => k.startsWith("smoke:") && !["smoke:generate", "smoke:sendto"].includes(k)).join(" ")'); do
+          # each check is capped, so one that hangs fails alone instead of the whole job
+          for s in $(node -p 'Object.keys(require("./package.json").scripts).filter((k) => k.startsWith("smoke:") && !["smoke:generate", "smoke:sendto"].includes(k)).join(" ")') test:roundtrip; do
             echo "::group::$s"
-            npm run -s "$s" || { echo "::error::$s failed"; fail=1; }
+            t0=$(date +%s)
+            timeout 900 npm run -s "$s" || { echo "::error::$s failed or ran past 15 min"; fail=1; }
+            echo "$s took $(( $(date +%s) - t0 )) s"
             echo "::endgroup::"
           done
-          npm run -s test:roundtrip || fail=1
           exit $fail

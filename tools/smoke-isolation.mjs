@@ -33,7 +33,9 @@ const shots = shotsAt > 0 ? resolve(process.argv[shotsAt + 1]) : null
 if (shots) mkdirSync(shots, { recursive: true })
 
 const PORT = 4300 + Math.floor(Math.random() * 400)
-const srv = spawn('npx', ['vite', 'preview', '--outDir', 'dist/hosted', '--port', String(PORT), '--strictPort'], { stdio: 'pipe' })
+// vite's own script under this node, so kill() stops the server itself: through npx a
+// surviving vite kept the pipe open and the smoke never exited on linux ci (2026-12-01)
+const srv = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--outDir', 'dist/hosted', '--port', String(PORT), '--strictPort'], { stdio: 'pipe' })
 await new Promise((res, rej) => {
   srv.stdout.on('data', (d) => { if (String(d).includes(String(PORT))) res() })
   setTimeout(() => rej(new Error('vite preview did not start')), 20000)
@@ -170,3 +172,4 @@ try {
   rmSync(profile, { recursive: true, force: true })
   srv.kill()
 }
+process.exit(process.exitCode ?? 0)
