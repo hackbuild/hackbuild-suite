@@ -16,7 +16,7 @@ concurrency:
 jobs:
   library-heads:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     env:
       CHROME: /usr/bin/google-chrome
     steps:

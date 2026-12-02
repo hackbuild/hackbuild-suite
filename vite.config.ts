@@ -34,16 +34,18 @@ const onlyGroup = (group: string) => ({
   },
 })
 
-// The docs demos load their cc0 photos from samples/ beside the page. A
-// single file has nothing beside it, so there the running demo reads the
-// hosted copies (GitHub Pages sends access-control-allow-origin *). The
-// ?raw copy each page shows as its snippet keeps the relative path.
+// The docs demos, the home cards and the vision app load their pictures from
+// samples/ beside the page. A single file has nothing beside it, so there each
+// source file reads the hosted copies (GitHub Pages sends
+// access-control-allow-origin *). The ?raw copy each page shows as its snippet
+// keeps the relative path. Only the docs files were covered at first, so the
+// single build's home cards asked for files that were not there.
 const SAMPLES = 'https://hackbuild.github.io/hackbuild-suite/samples/'
 const hostedSamples = {
   name: 'suite-hosted-samples',
   enforce: 'pre' as const,
   transform(code: string, id: string) {
-    if (id.includes('?') || !/\/src\/docs\/(parts\/[^/]+|libs)\/[^/]+\.ts$/.test(id)) return null
+    if (id.includes('?') || !/\/src\/.+\.(ts|vue)$/.test(id)) return null
     const out = code.replace(/(["'`])samples\//g, `$1${SAMPLES}`)
     return out === code ? null : { code: out, map: null }
   },
