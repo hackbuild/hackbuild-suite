@@ -2630,8 +2630,7 @@
   "@hackbuild/speak": {
    "peers": [],
    "optional": [
-    "bellows-voice",
-    "bellowsjs"
+    "bellows-voice"
    ]
   },
   "@hackbuild/stems": {
@@ -2703,8 +2702,7 @@
   "@hackbuild/lipsync": {
    "peers": [],
    "optional": [
-    "bellows-voice",
-    "bellowsjs"
+    "bellows-voice"
    ]
   },
   "@hackbuild/live2d": {

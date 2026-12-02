@@ -24,10 +24,11 @@ async function sourceOf(folder: string): Promise<string> {
   return (await Promise.all(keys.map((k) => sources[k]!()))).join('\n')
 }
 
-// libraries an app runs on through a view, not by import: the yard view's
-// own dependencies (@hackbuild/agents-views package.json)
-const THROUGH: Record<string, string[]> = {
-  yard: ['@hackbuild/drives', '@hackbuild/senses', '@hackbuild/cameras', '@hackbuild/gait', '@hackbuild/motion-net', '@hackbuild/tunables', '@hackbuild/weights'],
+// libraries an app runs on through a view, not by import: the ones the yard view calls. Its
+// package also lists @hackbuild/gait, which the yard imports and never calls (its dog walks on
+// its own gait code), so gait is not named here; a test reads the installed yard to keep this true
+export const THROUGH: Record<string, string[]> = {
+  yard: ['@hackbuild/drives', '@hackbuild/senses', '@hackbuild/cameras', '@hackbuild/motion-net', '@hackbuild/tunables', '@hackbuild/weights'],
 }
 
 export async function appParts(folder: string): Promise<MadeFrom> {
