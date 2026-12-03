@@ -2248,6 +2248,12 @@
        "type": "boolean",
        "required": false,
        "doc": "false removes latencies and draws a fixed dwell (the canned path)"
+      },
+      {
+       "name": "reactScale",
+       "type": "number",
+       "required": false,
+       "doc": "a factor on the latency mean, for a personality's reactivity (default 1)"
       }
      ]
     },
