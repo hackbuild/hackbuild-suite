@@ -2325,6 +2325,12 @@
        "type": "boolean",
        "required": false,
        "doc": "false removes non compliance and latency (the canned path)"
+      },
+      {
+       "name": "refusals",
+       "type": "boolean",
+       "required": false,
+       "doc": "false: never ignores a cue, the latency stays (default true)"
       }
      ]
     }
