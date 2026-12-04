@@ -49,7 +49,8 @@ watch(() => tool.value?.model, (job) => {
 // an example or an explorer hands its own pick to the chip, and clears it when it closes
 const ownChip = () => route.name === 'example' || !!route.meta.explorer
 watch(() => route.name, () => { if (!ownChip()) chipPick.value = null })
-const pick = computed(() => (ownChip() ? chipPick.value : toolChip.value))
+// a tool page may hand the chip one of its own picks for a while (vision: the eyes pick while caption is on)
+const pick = computed(() => (ownChip() ? chipPick.value : (chipPick.value ?? toolChip.value)))
 
 const shown = (o: Overlay) =>
   computed({ get: () => overlay.value === o, set: (v: boolean) => (overlay.value = v ? o : overlay.value === o ? '' : overlay.value) })

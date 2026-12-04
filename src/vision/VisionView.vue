@@ -17,6 +17,8 @@ import { ask, caption, detect, landmarks, perceptionLoop, type Loop } from '@hac
 import type { ModelRecord } from '@hackbuild/models'
 import * as hub from '../models/hub.ts'
 import { loadModels } from '../models/lazy'
+import { chipPick, toolPick } from '../shell/chip'
+import type { ModelPick } from '@hackbuild/ai-views'
 import { logEvent, usePrimary, useStop } from '../shell/shell.ts'
 import { exportDoc, pickFiles, useDocument, ws } from '../workspace/state'
 import {
@@ -47,14 +49,33 @@ const tasks = computed({ get: () => body.value.tasks as string[], set: (v: strin
 const lmKind = computed({ get: () => body.value.landmarks, set: (v: LandmarkKind) => doc.edit((b) => { b.landmarks = v }) })
 const lmOptions = LANDMARK_KINDS.map((k) => ({ value: k, label: k }))
 
-// One record per task, routed on the hub; state dots per model (P-CAM-7).
+// One record per task; state dots per model (P-CAM-7). detect runs what the bar's detect chip chose, caption
+// and ask what the eyes chip chose (the bar shows it while one of them is on); landmarks route on the hub.
+// The hub's route alone returns the largest fitting row, which is not what anyone picked.
 const booted = ref(false)
+const picks = { detect: shallowRef<ModelPick | null>(null), eyes: shallowRef<ModelPick | null>(null) }
+const pickTick = ref(0)
+const offPicks: (() => void)[] = []
+const chosenOf = (t: Task): string | undefined => {
+  void pickTick.value
+  const p = t === 'detect' ? picks.detect.value : t === 'caption' || t === 'ask' ? picks.eyes.value : null
+  return p?.snapshot().chosen || undefined
+}
 const recordOf = (t: Task): ModelRecord | null => {
   void hub.allRecords.value
   if (!booted.value) return null
+  const id = chosenOf(t)
+  const picked = id ? hub.registry.get(id) : undefined
+  if (picked) return picked
   const env = hub.env.value
   return hub.registry.route({ provides: capOf(t, body.value.landmarks), ...(env ? { env } : {}) }) ?? null
 }
+// the bar's chip: the eyes pick while caption or ask is on, else the tool's own (detect)
+const wantsEyes = computed(() => (body.value.tasks as Task[]).some((t) => t === 'caption' || t === 'ask'))
+watch([wantsEyes, () => picks.eyes.value], ([on, eyes]) => {
+  if (on && eyes) chipPick.value = eyes
+  else if (chipPick.value === picks.eyes.value) chipPick.value = null
+})
 const stateOf = (r: ModelRecord | null) => (r ? hub.states.value[r.id]?.state ?? 'none' : 'none')
 const ready = (t: Task) => ['loaded', 'stored'].includes(stateOf(recordOf(t)))
 const sizeWord = (r: ModelRecord) => (r.sizeMB === null ? 'size unknown' : r.sizeMB === 0 ? 'no download' : `${Math.round(r.sizeMB)} mb (${r.sizeSource})`)
@@ -347,12 +368,20 @@ onMounted(async () => {
   docDone()
   await loadModels()
   await addVisionRuntimes()
+  const [d, e] = await Promise.all([toolPick('detect'), toolPick('vision')])
+  picks.detect.value = d
+  picks.eyes.value = e
+  for (const p of [d, e]) offPicks.push(p.subscribe(() => pickTick.value++))
   booted.value = true
   bootDone()
   if (current.value) say(`${current.value.name}: ${captureMeta(current.value)}. press run to look again.`)
   logEvent('note', 'vision: ready.')
 })
-onBeforeUnmount(() => { if (live.value) stopLive() })
+onBeforeUnmount(() => {
+  if (live.value) stopLive()
+  for (const off of offPicks) off()
+  if (chipPick.value && chipPick.value === picks.eyes.value) chipPick.value = null
+})
 </script>
 
 <template>

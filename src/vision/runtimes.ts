@@ -91,6 +91,8 @@ export async function addVisionRuntimes(): Promise<void> {
   if (tjs) {
     tjs.loader('vision.caption', vision.vlmLoader)
     tjs.loader('vision.ask', vision.vlmLoader)
+    // janus-pro reads pictures through its own loader
+    tjs.loader('vision.janus', vision.janusLoader)
     tjs.loader('segment', vision.samLoader)
     tjs.loader('depth', vision.depthLoader)
   }
