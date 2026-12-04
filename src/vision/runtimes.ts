@@ -82,10 +82,13 @@ export async function addVisionRuntimes(): Promise<void> {
   const [vision, hub] = await Promise.all([import('@hackbuild/vision'), import('../models/hub.ts')])
   hub.addRows(vision.VISION_RECORDS)
   const providers = [...new Set(vision.VISION_RECORDS.map((r: ModelRecord) => r.provider))]
+  // the yolov10 detectors a chip can pick run on onnxruntime
   if (hub.STUB) {
-    hub.addStubs({ ...vision.visionStubs(), detect: () => cannedDetector(), depth: () => radialDepth() }, providers)
+    hub.addStubs({ ...vision.visionStubs(), detect: () => cannedDetector(), depth: () => radialDepth() }, [...providers, 'ort'])
     return
   }
+  const { loadOrt, ortProvider } = await import('@hackbuild/devices')
+  hub.provideRuntime('ort', ortProvider({ runtime: loadOrt(), store: hub.weights() }).factory)
   hub.provideRuntime('mediapipe', vision.mediapipeProvider({ runtime: vision.loadTasksVision(), store: hub.weights() }))
   const tjs = hub.transformers()
   if (tjs) {

@@ -30,6 +30,8 @@ import { core } from '../cores.ts'
 import { exportDoc, pickFiles, useDocument, ws } from '../workspace/state'
 import { readFrame, tone } from '../vision/frame.ts'
 import { addVisionRuntimes, drawScene } from '../vision/runtimes.ts'
+import { toolPick } from '../shell/chip'
+import type { ModelPick } from '@hackbuild/ai-views'
 import { strokeInto } from '../masks/kind.ts'
 import { clampParams, meshPieces, newBody, piecesLine, RELIEF_KIND, restoreDepthRun, withDepthRun, withImage, type ReliefBody } from './kind.ts'
 import { provideDepthMesh, registerRelief } from './register.ts'
@@ -60,11 +62,19 @@ const EMPTY = 'drop a photo and it becomes a relief. or take the sample scene.'
 const status = ref<{ text: string; kind: 'none' | 'ok' | 'warn' | 'err' | 'info' | 'busy' }>({ text: EMPTY, kind: 'info' })
 const say = (text: string, kind: typeof status.value.kind = 'info') => { status.value = { text, kind } }
 
-// The depth model: one record routed on the hub, loaded from a button that names its size.
+// The depth model: the one the bar's chip chose (the hub's route alone returns the largest fitting row, which
+// is not what anyone picked), loaded from a button that names its size.
 const booted = ref(false)
+const depthPick = shallowRef<ModelPick | null>(null)
+const pickTick = ref(0)
+let offPick: (() => void) | null = null
 const record = computed<ModelRecord | null>(() => {
   void hub.allRecords.value
+  void pickTick.value
   if (!booted.value) return null
+  const id = depthPick.value?.snapshot().chosen
+  const picked = id ? hub.registry.get(id) : undefined
+  if (picked) return picked
   const env = hub.env.value
   return hub.registry.route({ provides: 'depth', ...(env ? { env } : {}) }) ?? null
 })
@@ -301,7 +311,7 @@ async function startPreview(): Promise<void> {
 }
 watch(() => !!body.value.image, (on) => { if (on) setTimeout(() => void startPreview(), 0) })
 watch(view, (v) => preview?.setActive(v === '3d'))
-onBeforeUnmount(() => { gone = true; clearTimeout(timer); preview?.dispose(); preview = null })
+onBeforeUnmount(() => { gone = true; clearTimeout(timer); preview?.dispose(); preview = null; offPick?.() })
 
 // Compare wipe: the photo against the depth map, or the shaded relief with no map.
 const split = ref(0.5)
@@ -400,6 +410,10 @@ onMounted(async () => {
   docDone()
   await loadModels()
   await addVisionRuntimes()
+  const p = await toolPick('depth')
+  if (gone) return
+  depthPick.value = p
+  offPick = p.subscribe(() => pickTick.value++)
   booted.value = true
   if (body.value.image) say(`${body.value.name}: ${slotInfo.value}.`)
   logEvent('note', 'relief: ready.')

@@ -369,6 +369,7 @@ onMounted(async () => {
   await loadModels()
   await addVisionRuntimes()
   const [d, e] = await Promise.all([toolPick('detect'), toolPick('vision')])
+  if (gone) return
   picks.detect.value = d
   picks.eyes.value = e
   for (const p of [d, e]) offPicks.push(p.subscribe(() => pickTick.value++))
@@ -377,7 +378,9 @@ onMounted(async () => {
   if (current.value) say(`${current.value.name}: ${captureMeta(current.value)}. press run to look again.`)
   logEvent('note', 'vision: ready.')
 })
+let gone = false
 onBeforeUnmount(() => {
+  gone = true
   if (live.value) stopLive()
   for (const off of offPicks) off()
   if (chipPick.value && chipPick.value === picks.eyes.value) chipPick.value = null
