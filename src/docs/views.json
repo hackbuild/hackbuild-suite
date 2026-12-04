@@ -2768,6 +2768,7 @@
     "three",
     "@hackbuild/motion-net",
     "@hackbuild/gait",
+    "@hackbuild/organic",
     "@hackbuild/tunables",
     "@hackbuild/senses",
     "@hackbuild/drives",
