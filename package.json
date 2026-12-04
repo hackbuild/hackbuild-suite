@@ -82,7 +82,7 @@
   "description": "Browser AI and 3D character tools in one tab, built on the hackbuild libraries.",
   "dependencies": {
     "@hackbuild/agent": "file:tools/vendor/hackbuild-agent-0.1.6-npm.tgz",
-    "@hackbuild/agents-views": "file:tools/vendor/hackbuild-agents-views-0.3.2-npm.tgz",
+    "@hackbuild/agents-views": "file:tools/vendor/hackbuild-agents-views-0.3.4-npm.tgz",
     "@hackbuild/ai-env": "file:tools/vendor/hackbuild-ai-env-0.1.2-npm.tgz",
     "@hackbuild/ai-views": "file:tools/vendor/hackbuild-ai-views-0.1.21-npm.tgz",
     "@hackbuild/audio-dsp": "file:tools/vendor/hackbuild-audio-dsp-0.1.2-npm.tgz",
@@ -116,7 +116,7 @@
     "@hackbuild/retarget": "file:tools/vendor/hackbuild-retarget-0.3.2-npm.tgz",
     "@hackbuild/rig": "file:tools/vendor/hackbuild-rig-0.1.5-npm.tgz",
     "@hackbuild/scenario": "file:tools/vendor/hackbuild-scenario-0.2.3-npm.tgz",
-    "@hackbuild/senses": "file:tools/vendor/hackbuild-senses-0.1.7-npm.tgz",
+    "@hackbuild/senses": "file:tools/vendor/hackbuild-senses-0.1.9-npm.tgz",
     "@hackbuild/speak": "file:tools/vendor/hackbuild-speak-0.1.7-npm.tgz",
     "@hackbuild/structured": "file:tools/vendor/hackbuild-structured-0.1.4-npm.tgz",
     "@hackbuild/transcribe": "file:tools/vendor/hackbuild-transcribe-0.1.7-npm.tgz",
