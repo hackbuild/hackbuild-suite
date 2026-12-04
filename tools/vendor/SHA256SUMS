@@ -1,5 +1,5 @@
 2759c54238d72473cb34126fe93834d6e539b7f8acdad44e27bdab17f832baaa  hackbuild-agent-0.1.6-npm.tgz
-6c629ff3341fa996151d513bfe5fff0ddce1f45f234cceccb4e7d1cbd5c09d59  hackbuild-agents-views-0.3.4-npm.tgz
+60cc63b4ccf1ee59209bde94b50f1b284ae6fc81bb6b16b31013ab6bafecd81b  hackbuild-agents-views-0.3.5-npm.tgz
 cf0500c7ea3529114899eb057ab661d17c955f6005170f51d7c44e9422ce5f39  hackbuild-ai-env-0.1.2-npm.tgz
 2b19d2acf847763da30d71087eeb8e29e2d0e542e9b163f5301543be95f5cf66  hackbuild-ai-views-0.1.21-npm.tgz
 40c9bed9063054b5a6f841148871a409e0812f527fa9f7eb11896f5897ec8895  hackbuild-audio-dsp-0.1.2-npm.tgz
@@ -33,7 +33,7 @@ c594b29673f634087601fc1c0b8f92637cdd496711e8102062d053a855b8e4a3  hackbuild-orga
 b4b4ee2ff49b7a6425462edc7acce2eab89cf33ae0b5dfa579163f29f7f9ea25  hackbuild-retarget-0.3.2-npm.tgz
 92ebe6b875afb841b72952f1756b88d519b73deb6f9000ddcd849cef8b6bf1b3  hackbuild-rig-0.1.5-npm.tgz
 90f451f9a2a97acade367ccea02e401b0fe1f2114ad88f9a673974470cf1acf0  hackbuild-scenario-0.2.3-npm.tgz
-c300ec49fc134e7f2c3c73e51b705a0092596e15126a896d1d842f488c755b8d  hackbuild-senses-0.1.9-npm.tgz
+ea5caf949d9485438d919d6d370085a66d621349e44d5befc66fee785281ee6d  hackbuild-senses-0.1.10-npm.tgz
 6899bece3a50354a6c906cc694e14c6cf6ea402a8099adc9cfbaf4e3d79238fe  hackbuild-speak-0.1.7-npm.tgz
 159babc0b9ad3e2b93f148f926f711570cd25ae5d488bf11be736f455df28f8e  hackbuild-structured-0.1.4-npm.tgz
 9cc4fbd990234c34f93ac2ab896b0c82718f7de633f94f6120b52f3e7607d10d  hackbuild-transcribe-0.1.7-npm.tgz
