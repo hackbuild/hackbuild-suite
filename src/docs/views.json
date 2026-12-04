@@ -2166,6 +2166,12 @@
        "type": "number",
        "required": false,
        "doc": "metres of memory error per square root of a minute unseen (default 0.25)"
+      },
+      {
+       "name": "linearMotion",
+       "type": "boolean",
+       "required": false,
+       "doc": "the older range rule: `1 + speed` (capped at 3) times the size range, no night loss (default false)"
       }
      ]
     }
