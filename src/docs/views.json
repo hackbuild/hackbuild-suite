@@ -2419,6 +2419,12 @@
        "doc": "within this distance of the goal it stops, m (default 0.3)"
       },
       {
+       "name": "waypointReach",
+       "type": "number",
+       "required": false,
+       "doc": "within this distance of a waypoint it moves on to the next, m (default `stopDist` + 0.1)"
+      },
+      {
        "name": "holdSide",
        "type": "number",
        "required": false,
@@ -2779,6 +2785,7 @@
     "@hackbuild/senses",
     "@hackbuild/drives",
     "@hackbuild/cameras",
+    "@hackbuild/mover",
     "@hackbuild/weights"
    ]
   },
