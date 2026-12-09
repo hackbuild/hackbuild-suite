@@ -28,7 +28,7 @@ async function sourceOf(folder: string): Promise<string> {
 // package also lists @hackbuild/gait, which the yard imports and never calls (its dog walks on
 // its own gait code), so gait is not named here; a test reads the installed yard to keep this true
 export const THROUGH: Record<string, string[]> = {
-  yard: ['@hackbuild/drives', '@hackbuild/senses', '@hackbuild/organic', '@hackbuild/cameras', '@hackbuild/mover', '@hackbuild/motion-net', '@hackbuild/tunables', '@hackbuild/weights'],
+  yard: ['@hackbuild/drives', '@hackbuild/senses', '@hackbuild/organic', '@hackbuild/gait', '@hackbuild/cameras', '@hackbuild/mover', '@hackbuild/motion-net', '@hackbuild/tunables', '@hackbuild/weights'],
 }
 
 export async function appParts(folder: string): Promise<MadeFrom> {

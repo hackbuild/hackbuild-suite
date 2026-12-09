@@ -1,6 +1,6 @@
 // The yard's "made from" line names the libraries it runs on through its view. Each one named must
 // be called in the installed yard (a namespace import used at least once), and one imported but never
-// called is not named: the page once listed @hackbuild/gait, which the yard imports and never calls.
+// called is not named. The page once listed @hackbuild/gait while the yard only imported it; since agents-views 0.3.10 the yard walks on it.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
